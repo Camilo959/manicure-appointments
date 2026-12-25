@@ -15,7 +15,6 @@ import {
   CitaEstadoInvalidoError,
 } from './cita.errors';
 import {
-  combinarFechaHora,
   esFechaFutura,
   calcularDuracionTotal,
   calcularPrecioTotal,
@@ -31,6 +30,12 @@ import {
   type InputCitaCreada,
 } from '../notificaciones';
 import { validarFechaMaxima } from './disponibilidad.validation';
+import {
+  combinarFechaHora,
+  fechaEnZona,
+  horaAMinutos,
+  ZONA_HORARIA_POR_DEFECTO,
+} from '../../utils/fecha.utils';
 
 export class CitaService {
   constructor(private repository: CitaRepository) {}
@@ -44,7 +49,7 @@ export class CitaService {
   async agendarCitaPublica(data: AgendarCitaPublicaInput): Promise<CitaCreadaDTO> {
     // Transacción con nivel de aislamiento SERIALIZABLE
     // Esto previene anomalías de lectura fantasma y write skew
-    const citaCreada = await this.repository.ejecutarEnTransaccion(
+    const { cita, zonaHoraria } = await this.repository.ejecutarEnTransaccion(
       async (tx) => {
         // ═══════════════════════════════════════════════════════
         // PASO 1: Validar trabajadora
@@ -82,11 +87,15 @@ export class CitaService {
         // ═══════════════════════════════════════════════════════
         // PASO 3: Calcular fechas y duraciones
         // ═══════════════════════════════════════════════════════
-        const fechaInicio = combinarFechaHora(data.fecha, data.horaInicio);
+        const config = await this.repository.obtenerConfiguracionHorarios(tx);
+        const fechaInicio = combinarFechaHora(
+          data.fecha,
+          data.horaInicio,
+          config.zonaHoraria
+        );
         const duracionTotal = calcularDuracionTotal(servicios);
         const precioTotal = calcularPrecioTotal(servicios);
         const fechaFin = calcularFechaFin(fechaInicio, duracionTotal);
-        const config = await this.repository.obtenerConfiguracionHorarios(tx);
 
         // ═══════════════════════════════════════════════════════
         // PASO 4: Validaciones temporales
@@ -98,13 +107,14 @@ export class CitaService {
         }
 
         // 4.2: Fecha dentro de la ventana máxima de anticipación
-        if (!validarFechaMaxima(fechaInicio, config.maxDiasAnticipacion)) {
+        const hoy = fechaEnZona(new Date(), config.zonaHoraria);
+        if (!validarFechaMaxima(data.fecha, hoy, config.maxDiasAnticipacion)) {
           throw new FechaFueraDeRangoError(config.maxDiasAnticipacion);
         }
 
         // 4.3: Verificar día bloqueado
         const esDiaBloqueado = await this.repository.verificarDiaBloqueado(
-          fechaInicio,
+          data.fecha,
           tx
         );
 
@@ -113,7 +123,7 @@ export class CitaService {
         }
 
         // 4.4: Validar horario laboral
-        this.validarHorarioLaboral(fechaInicio, fechaFin, config);
+        this.validarHorarioLaboral(data.horaInicio, duracionTotal, config);
 
         // 4.5: Validar duración máxima
         if (duracionTotal > config.duracionMaximaCitaMinutos) {
@@ -152,7 +162,7 @@ export class CitaService {
         // ═══════════════════════════════════════════════════════
         // PASO 7: Generar número de confirmación
         // ═══════════════════════════════════════════════════════
-        const numeroConfirmacion = generarNumeroConfirmacion();
+        const numeroConfirmacion = generarNumeroConfirmacion(config.zonaHoraria);
 
         // ═══════════════════════════════════════════════════════
         // PASO 8: Crear cita y relaciones
@@ -172,9 +182,9 @@ export class CitaService {
         );
 
         // ═══════════════════════════════════════════════════════
-        // PASO 9: Formatear respuesta
+        // PASO 9: Devolver la cita con la zona del negocio
         // ═══════════════════════════════════════════════════════
-        return this.formatearRespuestaCita(citaCreada!);
+        return { cita: citaCreada!, zonaHoraria: config.zonaHoraria };
       },
       {
         isolationLevel: 'Serializable', // 🔒 Máximo nivel de aislamiento
@@ -187,6 +197,7 @@ export class CitaService {
     // ═══════════════════════════════════════════════════════
     // IMPORTANTE: Esto se ejecuta FUERA de la transacción
     // para no bloquearla. Si falla el email, la cita ya está creada.
+    const citaCreada = this.formatearRespuestaCita(cita, zonaHoraria);
     this.enviarNotificacionCitaCreada(citaCreada).catch((error) => {
       // Log del error pero no propagar
       console.error('Error al enviar notificación de cita creada:', error);
@@ -293,20 +304,16 @@ export class CitaService {
    * Valida que la cita esté dentro del horario laboral
    */
   private validarHorarioLaboral(
-    fechaInicio: Date,
-    fechaFin: Date,
+    horaInicio: string,
+    duracionMinutos: number,
     config: ConfiguracionHorariaAgenda
   ): void {
-    const horaInicio = fechaInicio.getHours() * 60 + fechaInicio.getMinutes();
-    const horaFin = fechaFin.getHours() * 60 + fechaFin.getMinutes();
+    // Se compara en minutos acumulados: una cita que cruza la medianoche debe
+    // superar la hora de cierre en vez de volver a empezar en 00:00.
+    const inicio = horaAMinutos(horaInicio);
+    const fin = inicio + duracionMinutos;
 
-    const [aperturaH, aperturaM] = config.horaApertura.split(':').map(Number);
-    const [cierreH, cierreM] = config.horaCierre.split(':').map(Number);
-
-    const apertura = aperturaH * 60 + aperturaM;
-    const cierre = cierreH * 60 + cierreM;
-
-    if (horaInicio < apertura || horaFin > cierre) {
+    if (inicio < horaAMinutos(config.horaApertura) || fin > horaAMinutos(config.horaCierre)) {
       throw new HorarioNoDisponibleError(
         `El horario laboral es de ${config.horaApertura} a ${config.horaCierre}`
       );
@@ -316,7 +323,10 @@ export class CitaService {
   /**
    * Formatea la respuesta de la cita creada
    */
-  private formatearRespuestaCita(cita: CitaConRelaciones): CitaCreadaDTO {
+  private formatearRespuestaCita(
+    cita: CitaConRelaciones,
+    zonaHoraria: string = ZONA_HORARIA_POR_DEFECTO
+  ): CitaCreadaDTO {
     return {
       id: cita.id,
       numeroConfirmacion: cita.numeroConfirmacion,
@@ -341,15 +351,15 @@ export class CitaService {
       precioTotal: Number(cita.precioTotal),
       estado: cita.estado,
       tokenCancelacion: cita.tokenCancelacion,
-      instrucciones: this.generarInstrucciones(cita),
+      instrucciones: this.generarInstrucciones(cita, zonaHoraria),
     };
   }
 
   /**
    * Genera instrucciones para el cliente
    */
-  private generarInstrucciones(cita: CitaConRelaciones): string {
-    const fecha = formatearFecha(cita.fechaInicio);
+  private generarInstrucciones(cita: CitaConRelaciones, zonaHoraria: string): string {
+    const fecha = formatearFecha(cita.fechaInicio, zonaHoraria);
     
     return `
       ✅ Tu cita ha sido agendada exitosamente.

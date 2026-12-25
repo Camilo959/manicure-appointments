@@ -1,13 +1,11 @@
-/**
- * Validación de fecha máxima según configuración (días de anticipación)
- */
-export const validarFechaMaxima = (fecha: Date, maxDiasAnticipacion: number): boolean => {
-  const hoy = new Date();
-  hoy.setHours(0, 0, 0, 0);
+import { sumarDias } from '../../utils/fecha.utils';
 
-  const maxFecha = new Date();
-  maxFecha.setHours(0, 0, 0, 0);
-  maxFecha.setDate(hoy.getDate() + maxDiasAnticipacion);
-  
-  return fecha <= maxFecha;
-};
+/**
+ * Indica si una fecha (YYYY-MM-DD) está dentro de los días de anticipación permitidos.
+ * El último día de la ventana está incluido completo.
+ */
+export const validarFechaMaxima = (
+  fecha: string,
+  hoy: string,
+  maxDiasAnticipacion: number
+): boolean => fecha <= sumarDias(hoy, maxDiasAnticipacion);
