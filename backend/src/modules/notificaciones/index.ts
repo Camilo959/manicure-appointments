@@ -7,7 +7,7 @@
  */
 
 // Exportar servicio principal (singleton)
-export { notificacionesService } from './notificaciones.service';
+export { notificacionesService, NotificacionesService } from './notificaciones.service';
 export { TipoNotificacion } from './notificaciones.types';
 
 // Exportar tipos (para uso en otros módulos)
@@ -18,6 +18,7 @@ export type {
   InputCitaConfirmada,
   InputCitaCancelada,
   InputCitaReprogramada,
+  InputCitaRecordatorio,
   ResultadoEnvio,
 } from './notificaciones.types';
 

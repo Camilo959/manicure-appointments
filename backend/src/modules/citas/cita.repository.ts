@@ -1,5 +1,6 @@
 import prisma from '../../config/prisma';
 import { fechaParaColumnaDate } from '../../utils/fecha.utils';
+import { requiereRecordatorio } from './cita.utils';
 import type { Prisma } from '../../../generated/prisma/client';
 import {
   CONFIGURACION_HORARIA_FALLBACK,
@@ -171,7 +172,11 @@ export class CitaRepository {
   ): Promise<CitaConRelaciones> {
     return await tx.cita.update({
       where: { id: citaId },
-      data: { ...datos, estado: 'REPROGRAMADA' },
+      data: {
+        ...datos,
+        estado: 'REPROGRAMADA',
+        recordatorioPendiente: requiereRecordatorio(datos.fechaInicio),
+      },
       include: citaConRelacionesInclude,
     });
   }
@@ -239,6 +244,7 @@ export class CitaRepository {
         precioTotal: datos.precioTotal,
         estado: 'PENDIENTE',
         numeroConfirmacion: datos.numeroConfirmacion,
+        recordatorioPendiente: requiereRecordatorio(datos.fechaInicio),
       },
       include: {
         cliente: true,

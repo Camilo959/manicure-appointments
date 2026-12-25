@@ -5,8 +5,8 @@
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider            = "prisma-client"
+  output              = "../generated/prisma"
   // Sin extensión: con ".js", Jest y ts-node no encuentran los archivos .ts generados
   importFileExtension = ""
 }
@@ -14,7 +14,6 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
-
 
 // ====================================
 // ENUMS
@@ -41,22 +40,21 @@ enum EstadoCita {
 
 /// Usuario del sistema (Admin, Trabajadora o Cliente con login)
 model User {
-  id        String   @id @default(uuid()) @db.Uuid
-  nombre    String
-  email     String   @unique
-  password  String
-  rol       Rol
-  activo    Boolean  @default(true)
+  id            String   @id @default(uuid()) @db.Uuid
+  nombre        String
+  email         String   @unique
+  password      String
+  rol           Rol
+  activo        Boolean  @default(true)
   /// Al aumentar, todos los tokens emitidos antes dejan de servir
-  versionSesion Int  @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  versionSesion Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   // Relación 1-1 con Trabajadora (solo si rol = TRABAJADORA)
   trabajadora Trabajadora?
   // Relación 1-1 con Cliente (solo si rol = CLIENTE)
   cliente     Cliente?
-
 }
 
 /// Token cerrado con logout. Se puede borrar cuando el token habría vencido.
@@ -81,25 +79,23 @@ model Trabajadora {
 
   // Relación con Citas
   citas Cita[]
-
 }
 
 /// Cliente (con o sin login)
 model Cliente {
   id        String   @id @default(uuid()) @db.Uuid
   nombre    String
-  telefono  String  @unique
+  telefono  String   @unique
   email     String?
-  userId    String? @unique @db.Uuid
+  userId    String?  @unique @db.Uuid
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   // Relación opcional 1-1 con User para cuenta de cliente
-  user      User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   // Relación con Citas
   citas Cita[]
-
 }
 
 /// Servicio ofrecido (manicure, pedicure, etc.)
@@ -114,25 +110,26 @@ model Servicio {
 
   // Relación muchos-a-muchos con Citas
   citaServicios CitaServicio[]
-
 }
 
 /// Cita agendada
 model Cita {
-  id                  String      @id @default(uuid()) @db.Uuid
-  fechaInicio         DateTime
-  fechaFin            DateTime
-  estado              EstadoCita  @default(PENDIENTE)
-  duracionTotal       Int         // Duración total en minutos
-  precioTotal         Int
-  numeroConfirmacion  String      @unique
-  tokenCancelacion    String      @unique @default(uuid())
-  createdAt           DateTime    @default(now())
-  updatedAt           DateTime    @updatedAt
+  id                    String     @id @default(uuid()) @db.Uuid
+  fechaInicio           DateTime
+  fechaFin              DateTime
+  estado                EstadoCita @default(PENDIENTE)
+  duracionTotal         Int // Duración total en minutos
+  precioTotal           Int
+  numeroConfirmacion    String     @unique
+  tokenCancelacion      String     @unique @default(uuid())
+  /// Falso si ya se envió, o si la cita se agendó con menos de 24 h
+  recordatorioPendiente Boolean    @default(true)
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
 
   // Relaciones
-  clienteId     String  @db.Uuid
-  cliente       Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  clienteId String  @db.Uuid
+  cliente   Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
 
   trabajadoraId String      @db.Uuid
   trabajadora   Trabajadora @relation(fields: [trabajadoraId], references: [id], onDelete: Cascade)
@@ -150,8 +147,8 @@ model Cita {
 model CitaServicio {
   id String @id @default(uuid()) @db.Uuid
 
-  citaId     String   @db.Uuid
-  cita       Cita     @relation(fields: [citaId], references: [id], onDelete: Cascade)
+  citaId         String @db.Uuid
+  cita           Cita   @relation(fields: [citaId], references: [id], onDelete: Cascade)
   precioUnitario Int
 
   servicioId String   @db.Uuid
@@ -173,16 +170,16 @@ model DiaBloqueado {
 
 /// Configuración horaria global para agenda (una sola fila activa)
 model ConfiguracionHoraria {
-  id                         String   @id @default(uuid()) @db.Uuid
-  horaApertura               DateTime @db.Time
-  horaCierre                 DateTime @db.Time
-  duracionMaximaCitaMinutos  Int
-  intervaloSlotsMinutos      Int
-  maxDiasAnticipacion        Int
-  zonaHoraria                String   @default("America/Bogota")
-  activa                     Boolean  @default(true)
-  createdAt                  DateTime @default(now())
-  updatedAt                  DateTime @updatedAt
+  id                        String   @id @default(uuid()) @db.Uuid
+  horaApertura              DateTime @db.Time
+  horaCierre                DateTime @db.Time
+  duracionMaximaCitaMinutos Int
+  intervaloSlotsMinutos     Int
+  maxDiasAnticipacion       Int
+  zonaHoraria               String   @default("America/Bogota")
+  activa                    Boolean  @default(true)
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
 
   @@index([activa])
 }

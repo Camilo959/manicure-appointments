@@ -1,4 +1,4 @@
-import { addMinutes, isAfter, isBefore } from 'date-fns';
+import { addHours, addMinutes, isAfter, isBefore } from 'date-fns';
 import { formatearEnZona } from '../../utils/fecha.utils';
 
 type ServicioCalculo = {
@@ -61,4 +61,14 @@ export function generarNumeroConfirmacion(zona: string): string {
   const fecha = formatearEnZona(new Date(), zona, 'yyyyMMdd');
   const random = Math.floor(1000 + Math.random() * 9000); // 4 dígitos
   return `${fecha}-${random}`;
+}
+
+export const HORAS_RECORDATORIO = 24;
+
+/**
+ * Una cita agendada o movida con menos anticipación no necesita recordatorio:
+ * el cliente acaba de recibir un email con esos mismos datos.
+ */
+export function requiereRecordatorio(fechaInicio: Date): boolean {
+  return fechaInicio > addHours(new Date(), HORAS_RECORDATORIO);
 }

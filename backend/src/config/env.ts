@@ -48,7 +48,7 @@ export const config = {
         saltRounds: parseInt(getEnvVar('BCRYPT_SALT_ROUNDS', '10'), 10),
     },
 
-    // Resend (para futuro)
+    // Resend
     resend: {
         apiKey: process.env.RESEND_API_KEY || '',
         fromEmail: process.env.RESEND_FROM_EMAIL || '',
