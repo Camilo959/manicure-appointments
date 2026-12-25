@@ -335,7 +335,6 @@ describe('POST /api/trabajadoras', () => {
 
 ## 🚀 Mejoras futuras
 
-- [ ] Paginación en `GET /trabajadoras`
 - [ ] Filtros (activa, búsqueda por nombre)
 - [ ] Ordenamiento configurable
 - [ ] Reasignación masiva de citas al desactivar

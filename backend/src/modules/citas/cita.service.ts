@@ -289,8 +289,7 @@ export class CitaService {
           lt: hasta && combinarFechaHora(sumarDias(hasta, 1), '00:00', zonaHoraria),
         },
       },
-      pagina,
-      limite
+      { pagina, limite }
     );
 
     return { citas: citas.map((cita) => this.formatearCitaStaff(cita)), total, pagina, limite };

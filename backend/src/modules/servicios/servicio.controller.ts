@@ -3,6 +3,7 @@ import { ServicioService } from './servicio.service';
 import { ServicioRepository } from './servicio.repository';
 import { Rol } from '../../../generated/prisma/client';
 import { AppError } from '../../middlewares/error.middleware';
+import { paginacionSchema } from '../../utils/paginacion.utils';
 import { ServicioError } from './servicio.errors';
 
 const repository = new ServicioRepository();
@@ -46,7 +47,7 @@ export const listarServicios = async (
 ) => {
   try {
     const rol: Rol = req.user?.rol === 'ADMIN' ? Rol.ADMIN : Rol.TRABAJADORA;
-    const result = await service.listar(rol);
+    const result = await service.listar(rol, paginacionSchema.parse(req.query));
 
     res.status(200).json({
       success: true,

@@ -22,7 +22,7 @@ if (response.status >= 200 && response.status < 300 && data?.id) {
 %}
 
 ### Listar trabajadoras (ADMIN/TRABAJADORA)
-GET {{baseUrl}}/api/trabajadoras
+GET {{baseUrl}}/api/trabajadoras?pagina=1&limite=20
 Authorization: Bearer {{adminToken}}
 
 ### Obtener trabajadora por ID

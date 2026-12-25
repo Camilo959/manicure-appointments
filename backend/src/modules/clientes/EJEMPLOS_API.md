@@ -226,6 +226,8 @@ Authorization: Bearer <tu_token_jwt>
   "data": {
     "clienteId": "5f6d6f2e-81df-4fd4-a6a5-c26757e53f88",
     "total": 1,
+    "pagina": 1,
+    "limite": 20,
     "citas": [
       {
         "id": "c1b8a4f7-2196-4b8f-885f-8c81bf4a3365",
@@ -261,6 +263,8 @@ Authorization: Bearer <tu_token_jwt>
   "data": {
     "clienteId": "5f6d6f2e-81df-4fd4-a6a5-c26757e53f88",
     "total": 0,
+    "pagina": 1,
+    "limite": 20,
     "citas": []
   }
 }

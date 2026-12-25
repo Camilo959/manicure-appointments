@@ -2,12 +2,15 @@ import type { NextFunction, Request, Response } from 'express';
 import { CitaRepository } from '../citas/cita.repository';
 import { DiaBloqueadoRepository } from './dia-bloqueado.repository';
 import { DiaBloqueadoService } from './dia-bloqueado.service';
+import { listarDiasBloqueadosSchema } from './dia-bloqueado.validation';
 
 const service = new DiaBloqueadoService(new DiaBloqueadoRepository(), new CitaRepository());
 
-export const listarDiasBloqueados = async (_req: Request, res: Response, next: NextFunction) => {
+export const listarDiasBloqueados = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    res.status(200).json({ success: true, data: await service.listar() });
+    const data = await service.listar(listarDiasBloqueadosSchema.parse(req.query));
+
+    res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);
   }

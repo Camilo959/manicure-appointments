@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import { TrabajadoraService } from './trabajadora.service';
 import { TrabajadoraRepository } from './trabajadora.repository';
+import { paginacionSchema } from '../../utils/paginacion.utils';
 
 const repository = new TrabajadoraRepository();
 const service = new TrabajadoraService(repository);
@@ -34,7 +35,7 @@ export const listarTrabajadoras = async (
   next: NextFunction
 ) => {
   try {
-    const result = await service.listar(req.user?.rol);
+    const result = await service.listar(req.user?.rol, paginacionSchema.parse(req.query));
 
     res.status(200).json({
       success: true,

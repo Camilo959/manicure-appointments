@@ -7,7 +7,7 @@ import {
 import { combinarFechaHora, fechaEnZona, sumarDias } from '../../utils/fecha.utils';
 import type { CitaRepository } from '../citas/cita.repository';
 import type { DiaBloqueadoRepository } from './dia-bloqueado.repository';
-import type { CrearDiaBloqueadoInput } from './dia-bloqueado.validation';
+import type { CrearDiaBloqueadoInput, ListarDiasBloqueadosInput } from './dia-bloqueado.validation';
 
 export class DiaBloqueadoService {
   constructor(
@@ -15,9 +15,15 @@ export class DiaBloqueadoService {
     private citaRepository: CitaRepository
   ) {}
 
-  async listar() {
-    const dias = await this.repository.listar();
-    return dias.map((dia) => this.formatear(dia));
+  async listar(filtros: ListarDiasBloqueadosInput) {
+    const { dias, total } = await this.repository.listar(filtros);
+
+    return {
+      dias: dias.map((dia) => this.formatear(dia)),
+      total,
+      pagina: filtros.pagina,
+      limite: filtros.limite,
+    };
   }
 
   /**

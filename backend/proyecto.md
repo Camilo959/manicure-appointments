@@ -47,7 +47,7 @@ Toda la interfaz del backend (mensajes de error, validaciones, formatos de fecha
   - Devuelve: datos de la cita con número de confirmación (`YYYYMMDD-XXXX`) y token de cancelación.
   - Si el teléfono ya existe, la cita se asocia a ese cliente sin modificar ni mostrar sus datos. Los emails van a la dirección guardada.
 - **Confirmar y cancelar por id**: solo personal (ADMIN o cualquier TRABAJADORA). El cliente cancela con el enlace de su email, con 24 horas de anticipación.
-- **Consulta** (`GET /api/citas`, personal): filtros `desde`, `hasta` (ambos incluidos), `estado`, `trabajadoraId`, `pagina` y `limite` (20 por defecto, máximo 100).
+- **Consulta** (`GET /api/citas`, personal): filtros `desde`, `hasta` (ambos incluidos), `estado`, `trabajadoraId`, `pagina` y `limite`.
 - **Reprogramar**: aplica las mismas validaciones que agendar, conserva duración y precio, deja la cita en `REPROGRAMADA` (se puede volver a confirmar) y avisa al cliente por email.
 - **Completar / no asistió**: solo cuando la cita ya comenzó.
 - **Zona horaria**: fechas y horas se interpretan en `ConfiguracionHoraria.zonaHoraria`; la API devuelve instantes en UTC.
@@ -57,7 +57,7 @@ Toda la interfaz del backend (mensajes de error, validaciones, formatos de fecha
 - **Disponibilidad** (`GET /api/disponibilidad`): consulta de slots disponibles usando la misma configuración horaria persistida que agendamiento (ventana, intervalo y máximo de anticipación).
 
 ### Días Bloqueados (Módulo `dias-bloqueados`)
-- El ADMIN bloquea y desbloquea días; el personal los consulta.
+- El ADMIN bloquea y desbloquea días; el personal los consulta (`desde` omite los anteriores a esa fecha).
 - Bloquear un día no cancela sus citas: la respuesta incluye `citasActivas` para reprogramarlas o cancelarlas.
 
 ### Límite de Peticiones
@@ -215,6 +215,8 @@ backend/
 
 ### Endpoints de la API
 
+> Todos los listados aceptan `pagina` (1 por defecto) y `limite` (20 por defecto, máximo 100), y responden además `total`, `pagina` y `limite`.
+
 | Método   | Ruta                              | Acceso       | Descripción                          |
 |----------|-----------------------------------|--------------|--------------------------------------|
 | `GET`    | `/health`                         | Público      | Health check                         |
@@ -276,12 +278,10 @@ backend/
 - [ ] **Frontend**: la carpeta `frontend/` está vacía – implementar interfaz de usuario (formulario de agendamiento público, panel de administración).
 
 ### Media Prioridad
-- [ ] **Ampliar cobertura de tests**: agregar tests unitarios para módulos de servicios y trabajadoras, y más tests de integración.
 - [ ] **Convergencia de onboarding**: evaluar retiro progresivo de `POST /api/trabajadoras` como ruta de compatibilidad y centralizar alta de staff en `POST /api/usuarios`.
 - [ ] **Gestión administrativa de clientes**: evaluar CRUD interno de clientes para staff (búsqueda, edición y auditoría), separado del flujo self-service de cliente.
 
 ### Baja Prioridad
-- [ ] **Paginación**: agregar paginación a listados de servicios, trabajadoras y clientes.
 - [ ] **Historial de citas por cliente**: endpoint para consultar citas pasadas de un cliente por teléfono o número de confirmación.
 - [ ] **Dashboard de estadísticas**: métricas para la administradora (citas por día/semana, ingresos, trabajadoras con más citas, etc.).
 - [ ] **Logging estructurado**: integrar un logger (Winston/Pino) para registros de producción.

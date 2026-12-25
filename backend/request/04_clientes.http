@@ -37,7 +37,7 @@ GET {{baseUrl}}/api/clientes/me
 Authorization: Bearer {{clienteToken}}
 
 ### GET /api/clientes/me/citas
-GET {{baseUrl}}/api/clientes/me/citas
+GET {{baseUrl}}/api/clientes/me/citas?pagina=1&limite=20
 Authorization: Bearer {{clienteToken}}
 
 ### Conflicto esperado: registrar con mismo telefono/email (409)

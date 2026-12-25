@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { ClienteRepository } from './cliente.repository';
 import { ClienteService } from './cliente.service';
+import { paginacionSchema } from '../../utils/paginacion.utils';
 
 const repository = new ClienteRepository();
 const service = new ClienteService(repository);
@@ -45,7 +46,10 @@ export const obtenerMisCitasCliente = async (
   next: NextFunction
 ) => {
   try {
-    const result = await service.obtenerMisCitas(req.user!.userId);
+    const result = await service.obtenerMisCitas(
+      req.user!.userId,
+      paginacionSchema.parse(req.query)
+    );
 
     res.status(200).json({
       success: true,

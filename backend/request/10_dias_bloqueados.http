@@ -3,7 +3,7 @@
 # Requiere adminToken (02_auth.http)
 
 ### Listar dias bloqueados (ADMIN o TRABAJADORA)
-GET {{baseUrl}}/api/dias-bloqueados
+GET {{baseUrl}}/api/dias-bloqueados?pagina=1&limite=20
 Authorization: Bearer {{adminToken}}
 
 ### Bloquear un dia (ADMIN)

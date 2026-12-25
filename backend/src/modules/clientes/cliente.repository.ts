@@ -1,5 +1,6 @@
 import prisma from '../../config/prisma';
-import type { Cliente, Prisma, User } from '../../../generated/prisma/client';
+import type { Cliente, User } from '../../../generated/prisma/client';
+import { aSkipTake, type Paginacion } from '../../utils/paginacion.utils';
 
 export interface RegistrarClienteCuentaData {
   nombre: string;
@@ -33,10 +34,6 @@ const citasClienteInclude = {
     },
   },
 } as const;
-
-export type CitaClienteConRelaciones = Prisma.CitaGetPayload<{
-  include: typeof citasClienteInclude;
-}>;
 
 export class ClienteRepository {
   async buscarUsuarioPorEmail(email: string): Promise<User | null> {
@@ -98,13 +95,18 @@ export class ClienteRepository {
     });
   }
 
-  async listarCitasCliente(clienteId: string): Promise<CitaClienteConRelaciones[]> {
-    return prisma.cita.findMany({
-      where: { clienteId },
-      include: citasClienteInclude,
-      orderBy: {
-        fechaInicio: 'desc',
-      },
-    });
+  async listarCitasCliente(clienteId: string, paginacion: Paginacion) {
+    const where = { clienteId };
+    const [citas, total] = await prisma.$transaction([
+      prisma.cita.findMany({
+        where,
+        include: citasClienteInclude,
+        orderBy: [{ fechaInicio: 'desc' }, { id: 'asc' }],
+        ...aSkipTake(paginacion),
+      }),
+      prisma.cita.count({ where }),
+    ]);
+
+    return { citas, total };
   }
 }

@@ -24,7 +24,12 @@ describe('Días bloqueados', () => {
     expect(body.data).toMatchObject({ fecha, motivo: 'Festivo', citasActivas: 0 });
 
     const lista = await request(app).get(RUTA).set('Authorization', trabajadora).expect(200);
-    expect(lista.body.data).toEqual([{ id: body.data.id, fecha, motivo: 'Festivo' }]);
+    expect(lista.body.data).toEqual({
+      dias: [{ id: body.data.id, fecha, motivo: 'Festivo' }],
+      total: 1,
+      pagina: 1,
+      limite: 20,
+    });
 
     const eliminar = () =>
       request(app).delete(`${RUTA}/${body.data.id}`).set('Authorization', admin);

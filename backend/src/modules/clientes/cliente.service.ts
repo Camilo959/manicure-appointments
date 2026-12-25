@@ -4,6 +4,7 @@ import {
   ClienteEmailDuplicadoError,
   ClienteNoEncontradoError,
 } from './cliente.errors';
+import type { Paginacion } from '../../utils/paginacion.utils';
 import { ClienteRepository } from './cliente.repository';
 import type { RegistrarClienteInput } from './cliente.validation';
 
@@ -71,13 +72,17 @@ export class ClienteService {
     };
   }
 
-  async obtenerMisCitas(userId: string) {
+  async obtenerMisCitas(userId: string, paginacion: Paginacion) {
     const user = await this.obtenerUsuarioCliente(userId);
-    const citas = await this.repository.listarCitasCliente(user.cliente!.id);
+    const { citas, total } = await this.repository.listarCitasCliente(
+      user.cliente!.id,
+      paginacion
+    );
 
     return {
       clienteId: user.cliente!.id,
-      total: citas.length,
+      total,
+      ...paginacion,
       citas: citas.map((cita) => ({
         id: cita.id,
         numeroConfirmacion: cita.numeroConfirmacion,
