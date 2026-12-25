@@ -3,6 +3,7 @@ import cors from 'cors';
 
 import { config } from './config/env';
 import { errorHandler } from './middlewares/error.middleware';
+import { registrarPeticiones } from './middlewares/registro.middleware';
 
 // Rutas
 import authRoutes from './modules/auth/auth.routes';
@@ -20,6 +21,7 @@ export const app = express();
 app.set('trust proxy', config.trustProxy);
 
 // Middlewares globales
+app.use(registrarPeticiones());
 app.use(cors());
 app.use(express.json());
 

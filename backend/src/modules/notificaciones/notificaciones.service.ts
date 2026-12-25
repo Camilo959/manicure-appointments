@@ -19,6 +19,7 @@
  */
 
 import config from '../../config/env';
+import { logger } from '../../config/logger';
 import { TipoNotificacion } from './notificaciones.types';
 import type {
   NotificacionBase,
@@ -84,14 +85,13 @@ export class NotificacionesService {
     if (emailProvider) {
       this.emailProvider = emailProvider;
       this.habilitado = true;
-      console.log('✅ Servicio de notificaciones inicializado correctamente');
       return;
     }
 
     const apiKey = config.resend.apiKey;
 
     if (!apiKey || apiKey.trim() === '') {
-      console.warn('⚠️  RESEND_API_KEY no configurada. Notificaciones deshabilitadas.');
+      logger.warn('RESEND_API_KEY no configurada: no se enviarán emails');
       this.habilitado = false;
       return;
     }
@@ -99,9 +99,8 @@ export class NotificacionesService {
     try {
       this.emailProvider = new ResendEmailProvider(apiKey);
       this.habilitado = true;
-      console.log('✅ Servicio de notificaciones inicializado correctamente');
     } catch (error) {
-      console.error('❌ Error al inicializar Resend:', error);
+      logger.error({ err: error }, 'No se pudo inicializar el servicio de email');
       this.habilitado = false;
     }
   }
@@ -221,7 +220,7 @@ export class NotificacionesService {
 
     const datosEnriquecidos = enriquecerDatos(datos);
     const emailConfig = construirEmailConfig(datosEnriquecidos);
-    return await this.enviarEmail(datos.destinatario, emailConfig, tipo);
+    return await this.enviarEmail(datos, emailConfig, tipo);
   }
 
   /**
@@ -233,14 +232,13 @@ export class NotificacionesService {
    * Este método NUNCA debe lanzar errores al exterior.
    */
   private async enviarEmail(
-    destinatario: string,
+    { destinatario, numeroConfirmacion }: NotificacionBase,
     emailConfig: ConfiguracionEmail,
     tipo: TipoNotificacion
   ): Promise<ResultadoEnvio> {
     // Si el servicio está deshabilitado, solo logear
     if (!this.habilitado || !this.emailProvider) {
-      console.log(`📧 [SIMULADO] Email ${tipo} a ${destinatario}`);
-      console.log(`   Asunto: ${emailConfig.asunto}`);
+      logger.debug({ tipo, numeroConfirmacion }, 'Email omitido: servicio deshabilitado');
       return {
         exito: false,
         error: 'Servicio de notificaciones deshabilitado',
@@ -258,8 +256,7 @@ export class NotificacionesService {
       });
 
       // Log exitoso
-      console.log(`✅ Email ${tipo} enviado a ${destinatario}`);
-      console.log(`   ID: ${resultado.id}`);
+      logger.info({ tipo, numeroConfirmacion, idMensaje: resultado.id }, 'Email enviado');
 
       return {
         exito: true,
@@ -269,7 +266,9 @@ export class NotificacionesService {
 
     } catch (error: any) {
       // Log de error (pero NO propagar el error)
-      console.error(`❌ Error al enviar email ${tipo} a ${destinatario}:`, error.message);
+      // El proveedor puede citar direcciones en su mensaje
+      const motivo = String(error.message).replace(/\S+@\S+/g, '[email]');
+      logger.error({ tipo, numeroConfirmacion, motivo }, 'No se pudo enviar el email');
 
       return {
         exito: false,
@@ -297,7 +296,7 @@ export class NotificacionesService {
    * Crea un resultado fallido estándar
    */
   private crearResultadoFallido(error: string): ResultadoEnvio {
-    console.warn(`⚠️  ${error}`);
+    logger.warn(error);
     return {
       exito: false,
       error,

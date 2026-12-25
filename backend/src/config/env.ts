@@ -30,6 +30,8 @@ export const config = {
     // Entorno
     nodeEnv: getEnvVar('NODE_ENV', 'development'),
     port: parseInt(getEnvVar('PORT', '3000'), 10),
+    // fatal, error, warn, info, debug, trace o silent
+    logLevel: getEnvVar('LOG_LEVEL', process.env.NODE_ENV === 'test' ? 'silent' : 'info'),
     // Cantidad de proxies delante de la API. Sin esto, detrás de un proxy todos
     // los clientes compartirían IP y límite de peticiones.
     trustProxy: parseInt(getEnvVar('TRUST_PROXY', '0'), 10),
@@ -59,16 +61,10 @@ export const config = {
  * Validar configuración al inicio
  */
 export function validateConfig(): void {
-    console.log('🔍 Validando configuración...');
-
     // Validar JWT secret en producción
     if (config.nodeEnv === 'production' && config.jwt.secret.length < 32) {
         throw new Error('❌ JWT_SECRET debe tener al menos 32 caracteres en producción');
     }
-
-    console.log('✅ Configuración validada correctamente');
-    console.log(`📝 Entorno: ${config.nodeEnv}`);
-    console.log(`🚪 Puerto: ${config.port}`);
 }
 
 export default config;

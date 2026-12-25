@@ -74,7 +74,10 @@ export function errorHandler(
 	res: Response,
 	next: NextFunction
 ): void {
-	// Datos de entrada inválidos: es un error del cliente, no se registra en el log
+	// Lo registra `registrarPeticiones` junto con los datos de la petición
+	res.locals.error = error;
+
+	// Datos de entrada inválidos
 	if (error instanceof ZodError) {
 		res.status(400).json({
 			success: false,
@@ -87,15 +90,6 @@ export function errorHandler(
 		});
 		return;
 	}
-
-	// Log del error
-	console.error('❌ Error capturado:', {
-		name: error.name,
-		message: error.message,
-		stack: config.nodeEnv === 'development' ? error.stack : undefined,
-		path: req.path,
-		method: req.method,
-	});
 
 	// Error de la aplicación (controlado)
 	if (error instanceof AppError) {

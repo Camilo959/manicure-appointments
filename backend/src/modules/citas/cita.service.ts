@@ -1,3 +1,4 @@
+import { logger } from '../../config/logger';
 import { CitaRepository, type CitaConRelaciones } from './cita.repository';
 import type { AgendarCitaPublicaInput, CitaCreadaDTO, CitaStaffDTO } from './cita.types';
 import type { ListarCitasInput, ReprogramarCitaInput } from './cita.validation';
@@ -158,7 +159,7 @@ export class CitaService {
     const citaCreada = this.formatearRespuestaCita(cita, zonaHoraria);
     this.enviarNotificacionCitaCreada(citaCreada).catch((error) => {
       // Log del error pero no propagar
-      console.error('Error al enviar notificación de cita creada:', error);
+      logger.error({ err: error, citaId: cita.id }, 'Error al enviar notificación de cita creada');
     });
 
     // El teléfono puede pertenecer a otra persona: se devuelve lo que envió el
@@ -194,7 +195,7 @@ export class CitaService {
     });
 
     this.enviarNotificacionCitaConfirmada(citaConfirmada).catch((error) => {
-      console.error('Error al enviar notificación de cita confirmada:', error);
+      logger.error({ err: error, citaId: citaConfirmada.id }, 'Error al enviar notificación de cita confirmada');
     });
 
     return this.formatearRespuestaCita(citaConfirmada);
@@ -222,7 +223,7 @@ export class CitaService {
     });
 
     this.enviarNotificacionCitaCancelada(citaCancelada, motivo).catch((error) => {
-      console.error('Error al enviar notificación de cita cancelada:', error);
+      logger.error({ err: error, citaId: citaCancelada.id }, 'Error al enviar notificación de cita cancelada');
     });
   }
 
@@ -269,7 +270,7 @@ export class CitaService {
       citaCancelada,
       'Cancelación solicitada por el cliente'
     ).catch((error) => {
-      console.error('Error al enviar notificación de cancelación:', error);
+      logger.error({ err: error, citaId: citaCancelada.id }, 'Error al enviar notificación de cancelación');
     });
   }
 
@@ -376,7 +377,7 @@ export class CitaService {
     );
 
     this.enviarNotificacionCitaReprogramada(cita, fechaAnterior).catch((error) => {
-      console.error('Error al enviar notificación de cita reprogramada:', error);
+      logger.error({ err: error, citaId: cita.id }, 'Error al enviar notificación de cita reprogramada');
     });
 
     return this.formatearCitaStaff(cita);
@@ -529,7 +530,6 @@ export class CitaService {
   private async enviarNotificacionCitaCreada(cita: CitaCreadaDTO): Promise<void> {
     // Si el cliente no tiene email, no podemos notificar
     if (!cita.cliente.email) {
-      console.log(`ℹ️  Cliente ${cita.cliente.nombre} no tiene email. Notificación omitida.`);
       return;
     }
 
@@ -551,18 +551,11 @@ export class CitaService {
     };
 
     // Enviar notificación (async sin await para no bloquear)
-    const resultado = await notificacionesService.enviarCitaCreada(datosNotificacion);
-
-    if (resultado.exito) {
-      console.log(`✅ Notificación de cita creada enviada a ${cita.cliente.email}`);
-    } else {
-      console.error(`❌ Error al enviar notificación: ${resultado.error}`);
-    }
+    await notificacionesService.enviarCitaCreada(datosNotificacion);
   }
 
   private async enviarNotificacionCitaConfirmada(cita: CitaConRelaciones): Promise<void> {
     if (!cita.cliente.email) {
-      console.log(`ℹ️  Cliente ${cita.cliente.nombre} no tiene email. Notificación omitida.`);
       return;
     }
 
@@ -582,13 +575,7 @@ export class CitaService {
       tokenCancelacion: cita.tokenCancelacion,
     };
 
-    const resultado = await notificacionesService.enviarCitaConfirmada(datosNotificacion);
-
-    if (resultado.exito) {
-      console.log(`✅ Notificación de cita confirmada enviada a ${cita.cliente.email}`);
-    } else {
-      console.error(`❌ Error al enviar notificación: ${resultado.error}`);
-    }
+    await notificacionesService.enviarCitaConfirmada(datosNotificacion);
   }
 
   private async enviarNotificacionCitaReprogramada(
@@ -607,11 +594,7 @@ export class CitaService {
       tokenCancelacion: cita.tokenCancelacion,
     };
 
-    const resultado = await notificacionesService.enviarCitaReprogramada(datosNotificacion);
-
-    if (!resultado.exito) {
-      console.error(`❌ Error al enviar notificación: ${resultado.error}`);
-    }
+    await notificacionesService.enviarCitaReprogramada(datosNotificacion);
   }
 
   private async enviarNotificacionCitaCancelada(
@@ -619,7 +602,6 @@ export class CitaService {
     motivo?: string
   ): Promise<void> {
     if (!cita.cliente.email) {
-      console.log(`ℹ️  Cliente ${cita.cliente.nombre} no tiene email. Notificación omitida.`);
       return;
     }
 
@@ -637,12 +619,6 @@ export class CitaService {
       motivo,
     };
 
-    const resultado = await notificacionesService.enviarCitaCancelada(datosNotificacion);
-
-    if (resultado.exito) {
-      console.log(`✅ Notificación de cita cancelada enviada a ${cita.cliente.email}`);
-    } else {
-      console.error(`❌ Error al enviar notificación: ${resultado.error}`);
-    }
+    await notificacionesService.enviarCitaCancelada(datosNotificacion);
   }
 }

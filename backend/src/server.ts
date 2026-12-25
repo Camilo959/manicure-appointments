@@ -1,13 +1,17 @@
+import 'dotenv/config';
 import { app } from './app';
-import { validateConfig } from './config/env';
+import { config, validateConfig } from './config/env';
+import { logger } from './config/logger';
 import { iniciarRecordatorios } from './modules/recordatorios/recordatorio.tarea';
-import "dotenv/config";
 
 validateConfig();
 
-const PORT = process.env.PORT || 3000;
+app.listen(config.port, (error) => {
+    if (error) {
+        logger.fatal({ err: error }, 'No se pudo iniciar el servidor');
+        process.exit(1);
+    }
 
-app.listen(PORT, () => {
-    console.log(`🚀 Server running on http://localhost:${PORT}`);
+    logger.info({ puerto: config.port, entorno: config.nodeEnv }, 'Servidor iniciado');
     iniciarRecordatorios();
 });

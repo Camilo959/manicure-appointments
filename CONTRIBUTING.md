@@ -61,7 +61,7 @@ La descripción explica qué cambia, por qué y cómo probarlo. Si cambia la bas
 - Toda ruta nueva requiere autenticación, salvo que se decida lo contrario y se documente en `backend/proyecto.md`.
 - Lo que envía un visitante sin sesión nunca modifica datos de un cliente existente.
 - Las respuestas públicas no incluyen emails, teléfonos ni datos guardados de otras personas.
-- Los logs no contienen contraseñas, tokens ni cadenas de conexión.
+- Los logs no contienen contraseñas, tokens ni cadenas de conexión, y las personas se identifican por su id. Se usa `src/config/logger.ts`, no `console`.
 
 ## Base de datos y tests
 
