@@ -189,7 +189,7 @@ Authorization: Bearer <tu_token_jwt>
 // 404 - Usuario sin perfil cliente vinculado
 {
   "success": false,
-  "message": "No se encontró el perfil del cliente autenticado",
+  "message": "Cliente no encontrado",
   "error": "CLIENTE_NO_ENCONTRADO"
 }
 ```
@@ -290,7 +290,7 @@ Authorization: Bearer <tu_token_jwt>
 // 404 - Perfil cliente inexistente
 {
   "success": false,
-  "message": "No se encontró el perfil del cliente autenticado",
+  "message": "Cliente no encontrado",
   "error": "CLIENTE_NO_ENCONTRADO"
 }
 ```
@@ -301,6 +301,47 @@ Authorization: Bearer <tu_token_jwt>
 curl -X GET http://localhost:3000/api/clientes/me/citas \
   -H "Authorization: Bearer $TOKEN"
 ```
+
+---
+
+### 4. Gestión de clientes (personal)
+
+```http
+GET /api/clientes?q=laura&pagina=1&limite=20
+```
+
+```json
+{
+  "success": true,
+  "data": {
+    "clientes": [
+      {
+        "id": "5f6d6f2e-81df-4fd4-a6a5-c26757e53f88",
+        "nombre": "Laura Gómez",
+        "telefono": "+573001234567",
+        "email": "laura@example.com",
+        "tieneCuenta": false,
+        "totalCitas": 3,
+        "createdAt": "2026-04-06T15:00:00.000Z"
+      }
+    ],
+    "total": 1,
+    "pagina": 1,
+    "limite": 20
+  }
+}
+```
+
+`GET /api/clientes/:id` devuelve ese mismo objeto en `data`. `GET /api/clientes/:id/citas` responde igual que `/me/citas`.
+
+```http
+PATCH /api/clientes/:id
+Content-Type: application/json
+
+{ "telefono": "+573009998877", "email": null }
+```
+
+Errores: `404 CLIENTE_NO_ENCONTRADO`, `409 CLIENTE_TELEFONO_DUPLICADO`.
 
 ---
 

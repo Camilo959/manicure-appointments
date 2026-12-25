@@ -51,4 +51,30 @@ Content-Type: application/json
   "password": "{{clientePassword}}"
 }
 
-###
+### GET /api/clientes (personal: requiere adminToken, ver 02_auth.http)
+GET {{baseUrl}}/api/clientes?q=demo&pagina=1&limite=20
+Authorization: Bearer {{adminToken}}
+
+> {%
+const cliente = response.body?.data?.clientes?.[0];
+if (response.status === 200 && cliente?.id) {
+  client.global.set("clienteId", cliente.id);
+}
+%}
+
+### GET /api/clientes/:id
+GET {{baseUrl}}/api/clientes/{{clienteId}}
+Authorization: Bearer {{adminToken}}
+
+### GET /api/clientes/:id/citas
+GET {{baseUrl}}/api/clientes/{{clienteId}}/citas?pagina=1&limite=20
+Authorization: Bearer {{adminToken}}
+
+### PATCH /api/clientes/:id
+PATCH {{baseUrl}}/api/clientes/{{clienteId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "nombre": "Cliente Demo Corregido"
+}

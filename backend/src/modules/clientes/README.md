@@ -18,6 +18,10 @@ Este diseño preserva la experiencia rápida de agendamiento y agrega autogesti�
 | `POST` | `/api/clientes/register` | Crear cuenta de cliente (rol `CLIENTE`) | Público |
 | `GET` | `/api/clientes/me` | Obtener perfil del cliente autenticado | CLIENTE |
 | `GET` | `/api/clientes/me/citas` | Listar historial de citas del cliente autenticado | CLIENTE |
+| `GET` | `/api/clientes?q=` | Listar y buscar por nombre, teléfono o email | ADMIN, TRABAJADORA |
+| `GET` | `/api/clientes/:id` | Obtener un cliente | ADMIN, TRABAJADORA |
+| `GET` | `/api/clientes/:id/citas` | Historial de citas de un cliente | ADMIN, TRABAJADORA |
+| `PATCH` | `/api/clientes/:id` | Corregir nombre, teléfono o email (`null` lo borra) | ADMIN, TRABAJADORA |
 
 ## ✅ Flujo canónico
 
@@ -30,6 +34,8 @@ Este diseño preserva la experiencia rápida de agendamiento y agrega autogesti�
 - La contraseña se almacena hasheada con `bcrypt`.
 - Si ya existe `Cliente` con el mismo teléfono y no tiene cuenta, se vincula ese registro (`Cliente.userId`).
 - Si ya existe `Cliente` con cuenta asociada (`userId` no nulo), se rechaza con conflicto.
+- El personal puede corregir los datos de contacto. El email de contacto recibe las notificaciones; el de inicio de sesión pertenece a la cuenta y no cambia.
+- No hay borrado de clientes: eliminaría su historial de citas.
 - Los endpoints `/me` y `/me/citas` exigen autenticación JWT y rol `CLIENTE`.
 
 ## 🧩 Integración con Auth
@@ -42,7 +48,7 @@ Este diseño preserva la experiencia rápida de agendamiento y agrega autogesti�
 
 - El agendamiento público (`POST /api/citas`) se mantiene sin cambios.
 - La cuenta de cliente es **opcional**, no requisito para reservar.
-- El sistema conserva creación/actualización implícita de `Cliente` por teléfono durante el agendamiento.
+- Al agendar se crea el `Cliente` si el teléfono es nuevo. Si ya existe, sus datos no se modifican.
 
 ## 📮 Ejemplos de API
 

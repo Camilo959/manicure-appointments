@@ -1,6 +1,7 @@
 import prisma from '../../config/prisma';
-import type { Cliente, User } from '../../../generated/prisma/client';
+import type { Cliente, Prisma, User } from '../../../generated/prisma/client';
 import { aSkipTake, type Paginacion } from '../../utils/paginacion.utils';
+import type { ActualizarClienteInput, ListarClientesInput } from './cliente.validation';
 
 export interface RegistrarClienteCuentaData {
   nombre: string;
@@ -33,6 +34,10 @@ const citasClienteInclude = {
     },
   },
 } as const;
+
+const clienteConConteo = { _count: { select: { citas: true } } } as const;
+
+export type ClienteConConteo = Prisma.ClienteGetPayload<{ include: typeof clienteConConteo }>;
 
 export class ClienteRepository {
   async buscarUsuarioPorEmail(email: string): Promise<User | null> {
@@ -92,6 +97,39 @@ export class ClienteRepository {
 
       return { user, cliente };
     });
+  }
+
+  async listarClientes({ q, ...paginacion }: ListarClientesInput) {
+    // Los teléfonos se guardan sin espacios ni guiones
+    const digitos = q?.replace(/\D/g, '');
+    const where: Prisma.ClienteWhereInput = q
+      ? {
+          OR: [
+            { nombre: { contains: q, mode: 'insensitive' } },
+            { email: { contains: q, mode: 'insensitive' } },
+            ...(digitos ? [{ telefono: { contains: digitos } }] : []),
+          ],
+        }
+      : {};
+    const [clientes, total] = await prisma.$transaction([
+      prisma.cliente.findMany({
+        where,
+        include: clienteConConteo,
+        orderBy: [{ nombre: 'asc' }, { id: 'asc' }],
+        ...aSkipTake(paginacion),
+      }),
+      prisma.cliente.count({ where }),
+    ]);
+
+    return { clientes, total };
+  }
+
+  async buscarClientePorId(id: string) {
+    return prisma.cliente.findUnique({ where: { id }, include: clienteConConteo });
+  }
+
+  async actualizarCliente(id: string, data: ActualizarClienteInput) {
+    return prisma.cliente.update({ where: { id }, data, include: clienteConConteo });
   }
 
   async listarCitasCliente(clienteId: string, paginacion: Paginacion) {

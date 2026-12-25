@@ -227,6 +227,10 @@ backend/
 | `POST`   | `/api/clientes/register`          | Público      | Crear cuenta de cliente (rol CLIENTE) |
 | `GET`    | `/api/clientes/me`                | CLIENTE      | Obtener perfil del cliente autenticado |
 | `GET`    | `/api/clientes/me/citas`          | CLIENTE      | Consultar historial de citas propio |
+| `GET`    | `/api/clientes`                   | Staff        | Listar y buscar clientes (`q`)       |
+| `GET`    | `/api/clientes/:id`               | Staff        | Obtener cliente                      |
+| `GET`    | `/api/clientes/:id/citas`         | Staff        | Historial de citas de un cliente     |
+| `PATCH`  | `/api/clientes/:id`               | Staff        | Corregir nombre, teléfono o email    |
 | `POST`   | `/api/citas`                      | Público      | Agendar cita                         |
 | `GET`    | `/api/citas`                      | Staff        | Listar citas con filtros y paginación |
 | `GET`    | `/api/citas/:id`                  | Staff        | Obtener cita                         |
@@ -278,11 +282,10 @@ backend/
 - [ ] **Frontend**: la carpeta `frontend/` está vacía – implementar interfaz de usuario (formulario de agendamiento público, panel de administración).
 
 ### Media Prioridad
+- [ ] **Unificar el formato de los teléfonos**: `3001234567` y `+573001234567` se guardan como clientes distintos. Hay que elegir un formato y decidir cómo unir los duplicados que ya existan.
 - [ ] **Convergencia de onboarding**: evaluar retiro progresivo de `POST /api/trabajadoras` como ruta de compatibilidad y centralizar alta de staff en `POST /api/usuarios`.
-- [ ] **Gestión administrativa de clientes**: evaluar CRUD interno de clientes para staff (búsqueda, edición y auditoría), separado del flujo self-service de cliente.
 
 ### Baja Prioridad
-- [ ] **Historial de citas por cliente**: endpoint para consultar citas pasadas de un cliente por teléfono o número de confirmación.
 - [ ] **Dashboard de estadísticas**: métricas para la administradora (citas por día/semana, ingresos, trabajadoras con más citas, etc.).
 - [ ] **Logging estructurado**: integrar un logger (Winston/Pino) para registros de producción.
 - [ ] **Despliegue automático**: la integración continua (tipos y tests) ya corre en GitHub Actions; falta el despliegue.
