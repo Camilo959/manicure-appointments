@@ -6,7 +6,7 @@ import { tokenDe, tokenPara } from '../../setup/test-helpers';
 describe('Clientes Integration Tests', () => {
   it('should register cliente account and link existing cliente by telefono', async () => {
     const unique = Date.now();
-    const telefono = `3${String(unique).slice(-9)}`;
+    const telefono = `+573${String(unique).slice(-9)}`;
 
     const clienteExistente = await prisma.cliente.create({
       data: {

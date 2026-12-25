@@ -15,7 +15,7 @@ describe('Gestión de clientes por el personal', () => {
     laura = await prisma.cliente.create({
       data: { nombre: 'Laura Gómez', telefono: '+573001112233', email: 'laura@example.com' },
     });
-    await prisma.cliente.create({ data: { nombre: 'Ana Ruiz', telefono: '3009998877' } });
+    await prisma.cliente.create({ data: { nombre: 'Ana Ruiz', telefono: '+573009998877' } });
   });
 
   const consultar = (ruta: string) => request(app).get(ruta).set('Authorization', personal);
@@ -89,7 +89,7 @@ describe('Gestión de clientes por el personal', () => {
 
     expect(body.data).toMatchObject({
       nombre: 'Laura Gómez Díaz',
-      telefono: '3005556677',
+      telefono: '+573005556677',
       email: null,
     });
   });

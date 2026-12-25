@@ -102,7 +102,7 @@ describe('Reglas de citas', () => {
   describe('datos del cliente', () => {
     it('no modifica ni revela los datos de un cliente existente', async () => {
       const guardado = await prisma.cliente.create({
-        data: { nombre: 'Titular', telefono: '3001112233', email: 'titular@example.com' },
+        data: { nombre: 'Titular', telefono: '+573001112233', email: 'titular@example.com' },
       });
 
       const respuesta = await agendar({

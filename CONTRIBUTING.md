@@ -53,6 +53,7 @@ La descripción explica qué cambia, por qué y cómo probarlo. Si cambia la bas
 
 - **Fechas:** se guardan como instantes UTC. "Hoy", el horario laboral y los días bloqueados se calculan en la zona de `ConfiguracionHoraria.zonaHoraria`, con `src/utils/fecha.utils.ts`. No usar `getHours()`, `setHours()` ni `new Date('YYYY-MM-DD')` para lógica de agenda: dependen de la zona del servidor.
 - **Dinero:** enteros en pesos colombianos (COP).
+- **Teléfonos:** se guardan como `+573001234567`. Toda entrada usa `telefonoSchema`, de `src/utils/telefono.utils.ts`.
 - **Citas:** ocupan horario los estados de `ESTADOS_OCUPADOS`. Todo cambio de horario verifica solapes dentro de una transacción `Serializable`.
 - **Historial:** servicios y trabajadoras se desactivan, no se borran.
 
