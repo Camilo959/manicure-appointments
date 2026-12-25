@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 
+import { config } from './config/env';
 import { errorHandler } from './middlewares/error.middleware';
 
 // Rutas
@@ -14,6 +15,8 @@ import clienteRoutes from './modules/clientes/cliente.routes';
 import diaBloqueadoRoutes from './modules/dias-bloqueados/dia-bloqueado.routes';
 
 export const app = express();
+
+app.set('trust proxy', config.trustProxy);
 
 // Middlewares globales
 app.use(cors());

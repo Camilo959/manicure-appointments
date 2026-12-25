@@ -30,6 +30,9 @@ export const config = {
     // Entorno
     nodeEnv: getEnvVar('NODE_ENV', 'development'),
     port: parseInt(getEnvVar('PORT', '3000'), 10),
+    // Cantidad de proxies delante de la API. Sin esto, detrás de un proxy todos
+    // los clientes compartirían IP y límite de peticiones.
+    trustProxy: parseInt(getEnvVar('TRUST_PROXY', '0'), 10),
 
     // Base de datos
     databaseUrl: getEnvVar('DATABASE_URL'),

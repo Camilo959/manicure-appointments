@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate } from '../../middlewares/auth.middleware';
+import { limitarAgendamiento, limitarCancelacion } from '../../middlewares/rate-limit.middleware';
 import { requireStaff } from '../../middlewares/role.middleware';
 import { validate } from '../../middlewares/validate.middleware';
 import {
@@ -31,6 +32,7 @@ const router = Router();
  */
 router.post(
   '/',
+  limitarAgendamiento,
   validate(agendarCitaPublicaSchema),
   agendarCitaPublica
 );
@@ -115,6 +117,7 @@ router.patch(
  */
 router.patch(
   '/cancelar/:token',
+  limitarCancelacion,
   validate(cancelarCitaPorTokenSchema),
   cancelarCitaPorToken
 );
