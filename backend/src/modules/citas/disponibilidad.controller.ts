@@ -20,7 +20,7 @@ export class DisponibilidadController {
   ): Promise<void> => {
     try {
       // Parsear serviciosIds (puede venir como string o array)
-      let serviciosIds = req.query.serviciosIds;
+      let serviciosIds = req.query.serviciosIds ?? req.query['serviciosIds[]'];
       if (typeof serviciosIds === 'string') {
         serviciosIds = [serviciosIds];
       }

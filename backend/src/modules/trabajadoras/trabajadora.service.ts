@@ -52,9 +52,19 @@ export class TrabajadoraService {
   }
 
   /**
-   * Listar trabajadoras según el rol del usuario
+   * Listar trabajadoras según el rol del usuario (sin rol: visitante anónimo)
    */
-  async listar(rol: Rol) {
+  async listar(rol?: Rol) {
+    if (rol !== Rol.ADMIN && rol !== Rol.TRABAJADORA) {
+      const activas = await this.repository.listarActivas();
+
+      return {
+        message: 'Trabajadoras obtenidas exitosamente',
+        trabajadoras: activas.map(({ id, nombre }) => ({ id, nombre })),
+        total: activas.length,
+      };
+    }
+
     let trabajadoras;
 
     if (rol === Rol.ADMIN) {
