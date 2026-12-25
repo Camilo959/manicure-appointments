@@ -246,7 +246,7 @@ backend/
 ## Tareas Pendientes
 
 ### Alta Prioridad
-- [ ] **Verificar el teléfono al registrarse**: `POST /api/clientes/register` vincula la cuenta al cliente que tenga ese teléfono sin comprobar que sea suyo, y da acceso a su historial de citas.
+- [ ] **Verificar el teléfono al registrarse**: `POST /api/clientes/register` vincula la cuenta al cliente que tenga ese teléfono sin comprobar que sea suyo, y da acceso a su historial de citas. Decisión: enviar un código por SMS y vincular la cuenta solo después de validarlo. Requiere un proveedor de pago (por elegir). Resolver antes de publicar.
 - [ ] **Frontend**: la carpeta `frontend/` está vacía – implementar interfaz de usuario (formulario de agendamiento público, panel de administración).
 - [ ] **Gestión completa de estados**: endpoints para marcar citas como `COMPLETADA`, `NO_ASISTIO`, `REPROGRAMADA`.
 
