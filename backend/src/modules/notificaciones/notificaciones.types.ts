@@ -14,6 +14,7 @@ export enum TipoNotificacion {
   CITA_CREADA = 'CITA_CREADA',
   CITA_CONFIRMADA = 'CITA_CONFIRMADA',
   CITA_CANCELADA = 'CITA_CANCELADA',
+  CITA_REPROGRAMADA = 'CITA_REPROGRAMADA',
 }
 
 /**
@@ -68,6 +69,17 @@ export interface InputCitaCancelada extends NotificacionBase {
   fecha: Date;
   servicios: ServicioNotificacion[];
   motivo?: string; // Motivo de cancelación (opcional)
+}
+
+/**
+ * Datos de entrada para notificación de cita reprogramada
+ */
+export interface InputCitaReprogramada extends NotificacionBase {
+  numeroConfirmacion: string;
+  nombreTrabajadora: string;
+  fechaAnterior: Date;
+  fecha: Date;
+  tokenCancelacion: string;
 }
 
 /**

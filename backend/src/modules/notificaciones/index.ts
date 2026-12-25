@@ -17,6 +17,7 @@ export type {
   InputCitaCreada,
   InputCitaConfirmada,
   InputCitaCancelada,
+  InputCitaReprogramada,
   ResultadoEnvio,
 } from './notificaciones.types';
 

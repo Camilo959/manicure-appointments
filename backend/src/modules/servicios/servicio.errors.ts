@@ -30,7 +30,7 @@ export class UnicoServicioActivoError extends ServicioError {
 export class ServicioConCitasFuturasError extends ServicioError {
   constructor() {
     super(
-      'No se puede desactivar un servicio con citas futuras pendientes o confirmadas',
+      'No se puede desactivar un servicio con citas futuras activas',
       409,
       'SERVICIO_CON_CITAS_FUTURAS'
     );

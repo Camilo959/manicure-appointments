@@ -25,6 +25,7 @@ import type {
   InputCitaCreada,
   InputCitaConfirmada,
   InputCitaCancelada,
+  InputCitaReprogramada,
   ResultadoEnvio,
   ConfiguracionEmail,
   EmailProvider,
@@ -32,6 +33,7 @@ import type {
 import { ResendEmailProvider } from './resend.provider';
 import { generarEmailCitaCreada } from './templates/cita-creada.template';
 import { generarEmailCitaConfirmada } from './templates/cita-confirmada.template';
+import { generarEmailCitaReprogramada } from './templates/cita-reprogramada.template';
 import { generarEmailCitaCancelada } from './templates/cita-cancelada.template';
 import {
   formatearFechaCompleta,
@@ -174,6 +176,19 @@ export class NotificacionesService {
         return emailConfig;
       },
       TipoNotificacion.CITA_CANCELADA
+    );
+  }
+
+  async enviarCitaReprogramada(datos: InputCitaReprogramada): Promise<ResultadoEnvio> {
+    return await this.procesarNotificacion(
+      datos,
+      (input) => input,
+      (input) => ({
+        remitente: this.remitentePorDefecto,
+        asunto: `📅 Cita Reprogramada - ${input.numeroConfirmacion}`,
+        html: generarEmailCitaReprogramada(input),
+      }),
+      TipoNotificacion.CITA_REPROGRAMADA
     );
   }
 

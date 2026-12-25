@@ -1,4 +1,5 @@
 import prisma from '../../config/prisma';
+import { ESTADOS_OCUPADOS } from '../../types/disponibilidad.types';
 import type { CrearServicioInput, ActualizarServicioInput } from './servicio.validation';
 
 /**
@@ -97,14 +98,14 @@ export class ServicioRepository {
   }
 
   /**
-   * Verificar si un servicio tiene citas futuras pendientes o confirmadas
+   * Verificar si un servicio tiene citas futuras activas
    */
   async tieneCitasFuturas(id: string): Promise<boolean> {
     const count = await prisma.citaServicio.count({
       where: {
         servicioId: id,
         cita: {
-          estado: { in: ['PENDIENTE', 'CONFIRMADA'] },
+          estado: { in: ESTADOS_OCUPADOS },
           fechaInicio: { gt: new Date() },
         },
       },
