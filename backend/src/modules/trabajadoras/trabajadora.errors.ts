@@ -25,12 +25,6 @@ export class TrabajadoraEmailDuplicateError extends TrabajadoraError {
   }
 }
 
-export class TrabajadoraInactiveError extends TrabajadoraError {
-  constructor() {
-    super('No se puede activar una trabajadora sin usuario activo', 400, 'USER_INACTIVE');
-  }
-}
-
 export class TrabajadoraWithAppointmentsError extends TrabajadoraError {
   constructor() {
     super(

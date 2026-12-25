@@ -105,13 +105,9 @@ trabajadoras/
 
 ✅ Al desactivar, también se desactiva el `User` asociado  
 
-### Al reactivar trabajadora (Edge case importante)
+### Al reactivar trabajadora
 
-⚠️ **No se puede reactivar si**:
-- El usuario asociado fue eliminado manualmente de la base de datos
-- El usuario asociado está inactivo (`User.activo = false`)
-
-Este edge case protege contra inconsistencias de datos.
+✅ También se reactiva el `User` asociado  
 
 ## 📦 Responsabilidades por capa
 
@@ -216,7 +212,6 @@ export class TrabajadoraNotFoundError extends TrabajadoraError {
 |-------|--------|------|--------|
 | `TrabajadoraNotFoundError` | 404 | `TRABAJADORA_NOT_FOUND` | ID no existe |
 | `TrabajadoraEmailDuplicateError` | 409 | `EMAIL_DUPLICATE` | Email ya registrado |
-| `TrabajadoraInactiveError` | 400 | `USER_INACTIVE` | User inactivo al reactivar |
 | `TrabajadoraWithAppointmentsError` | 400 | `HAS_APPOINTMENTS` | Tiene citas agendadas |
 | `LastActiveTrabajadoraError` | 400 | `LAST_ACTIVE_TRABAJADORA` | Única trabajadora activa |
 

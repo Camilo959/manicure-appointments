@@ -5,7 +5,6 @@ import { Rol } from '../../../generated/prisma/client';
 import {
   TrabajadoraNotFoundError,
   TrabajadoraEmailDuplicateError,
-  TrabajadoraInactiveError,
   TrabajadoraWithAppointmentsError,
   LastActiveTrabajadoraError,
 } from './trabajadora.errors';
@@ -182,13 +181,6 @@ export class TrabajadoraService {
 
     if (!trabajadora) {
       throw new TrabajadoraNotFoundError(id);
-    }
-
-    // Si se intenta ACTIVAR, validar que el usuario esté activo (edge case)
-    if (activa && !trabajadora.activa) {
-      if (!trabajadora.user.activo) {
-        throw new TrabajadoraInactiveError();
-      }
     }
 
     // Si se intenta DESACTIVAR, aplicar validaciones de negocio
