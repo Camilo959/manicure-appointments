@@ -10,7 +10,7 @@ export const ESTADOS_OCUPADOS: EstadoCita[] = ['PENDIENTE', 'CONFIRMADA', 'REPRO
  * Schema de validación para consultar disponibilidad
  */
 export const consultarDisponibilidadSchema = z.object({
-  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato de fecha debe ser YYYY-MM-DD'),
+  fecha: z.iso.date('Fecha inválida. Usar YYYY-MM-DD'),
   trabajadoraId: z.string().uuid('ID de trabajadora inválido'),
   serviciosIds: z.array(z.string().uuid()).min(1, 'Debe seleccionar al menos un servicio'),
 });

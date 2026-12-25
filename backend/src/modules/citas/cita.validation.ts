@@ -33,13 +33,7 @@ const emailOpcionalValidation = z
 /**
  * Validación de fecha YYYY-MM-DD
  */
-const fechaValidation = z
-  .string({ message: 'La fecha es obligatoria' })
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato de fecha inválido. Usar YYYY-MM-DD')
-  .refine((fecha) => {
-    const fechaObj = new Date(fecha);
-    return !isNaN(fechaObj.getTime());
-  }, 'Fecha inválida');
+const fechaValidation = z.iso.date('Fecha inválida. Usar YYYY-MM-DD');
 
 /**
  * Validación de hora HH:mm
@@ -93,7 +87,7 @@ export const cancelarCitaSchema = z.object({
   }),
   body: z.object({
     motivo: z.string().trim().min(1, 'El motivo no puede estar vacío').optional(),
-  }),
+  }).optional(),
 });
 
 export const cancelarCitaPorTokenSchema = z.object({
