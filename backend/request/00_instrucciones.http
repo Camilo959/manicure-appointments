@@ -17,6 +17,7 @@
 # 11) 11_estadisticas.http
 #
 # Notas:
+# - http://localhost:3000/api/docs permite hacer lo mismo desde el navegador.
 # - Ejecuta "Send Request" encima de cada bloque ###.
 # - Ajusta @baseUrl y credenciales segun tu entorno.
 # - Cuando un endpoint crea recursos, se guardan IDs automaticamente en

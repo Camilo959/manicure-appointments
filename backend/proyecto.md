@@ -56,6 +56,15 @@ Toda la interfaz del backend (mensajes de error, validaciones, formatos de fecha
 - **Estados de cita**: `PENDIENTE`, `CONFIRMADA`, `CANCELADA`, `REPROGRAMADA`, `COMPLETADA`, `NO_ASISTIO`.
 - **Disponibilidad** (`GET /api/disponibilidad`): consulta de slots disponibles usando la misma configuración horaria persistida que agendamiento (ventana, intervalo y máximo de anticipación).
 
+### Documentación interactiva
+- `http://localhost:3000/api/docs` permite ver y probar todas las rutas; `/api/docs/openapi.json` es el documento OpenAPI, útil para generar el cliente del frontend. No se publica con `NODE_ENV=production`.
+- Los datos de entrada salen de los esquemas Zod. Una ruta nueva se agrega en `src/docs/openapi.ts`: un test falla si falta o si su acceso no coincide con el real. Las respuestas exitosas no están descritas campo por campo.
+
+### Logs
+- Una línea JSON por evento con `pino` (`src/config/logger.ts`); `npm run dev` los muestra en formato legible. En los tests están apagados.
+- Cada petición deja una línea con id, método, ruta, estado, duración, usuario y código de error. El id también va en el encabezado `X-Request-Id`.
+- Se registran ids, nunca nombres, emails, teléfonos, contraseñas ni tokens. La ruta se guarda sin la consulta y sin el token de cancelación.
+
 ### Estadísticas (Módulo `estadisticas`)
 - `GET /api/estadisticas?desde=2026-03-01&hasta=2026-03-31`, solo ADMIN. Ambas fechas incluidas, en la zona del negocio; sin fechas usa el mes actual. Máximo 366 días.
 - **Ingresos reales**: citas `COMPLETADA`. **Ingresos esperados**, aparte: citas pendientes, confirmadas y reprogramadas.
@@ -227,6 +236,7 @@ backend/
 | Método   | Ruta                              | Acceso       | Descripción                          |
 |----------|-----------------------------------|--------------|--------------------------------------|
 | `GET`    | `/health`                         | Público      | Health check                         |
+| `GET`    | `/api/docs`                       | Público (no en producción) | Documentación interactiva |
 | `POST`   | `/api/auth/login`                 | Público      | Iniciar sesión                       |
 | `GET`    | `/api/auth/me`                    | Autenticado  | Obtener usuario actual               |
 | `POST`   | `/api/auth/logout`                | Autenticado  | Cerrar la sesión del dispositivo     |
@@ -278,6 +288,7 @@ backend/
 | `BCRYPT_SALT_ROUNDS` | Rondas de hashing                     | 10             |
 | `TRUST_PROXY`        | Cantidad de proxies delante de la API | 0              |
 | `DATABASE_URL_TEST`  | Base exclusiva para tests (se vacía)  | —              |
+| `LOG_LEVEL`          | Detalle de los logs                   | info           |
 | `RESEND_API_KEY`     | API key de Resend (opcional)          | —              |
 | `RESEND_FROM_EMAIL`  | Dirección de email remitente          | —              |
 
@@ -294,9 +305,7 @@ backend/
 - [ ] **Convergencia de onboarding**: evaluar retiro progresivo de `POST /api/trabajadoras` como ruta de compatibilidad y centralizar alta de staff en `POST /api/usuarios`.
 
 ### Baja Prioridad
-- [ ] **Logging estructurado**: integrar un logger (Winston/Pino) para registros de producción.
 - [ ] **Despliegue automático**: la integración continua (tipos y tests) ya corre en GitHub Actions; falta el despliegue.
-- [ ] **Documentación de API**: generar documentación interactiva con Swagger/OpenAPI.
 
 ---
 

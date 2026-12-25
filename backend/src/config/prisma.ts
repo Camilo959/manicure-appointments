@@ -2,13 +2,12 @@
  * Cliente de Prisma
  */
 
-import "dotenv/config";
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../../generated/prisma/client';
+import config from './env';
+import { logger } from './logger';
 
-const connectionString = `${process.env.DATABASE_URL}`
-
-const adapter = new PrismaPg({ connectionString })
+const adapter = new PrismaPg({ connectionString: config.databaseUrl })
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -18,6 +17,8 @@ export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
     adapter,
+    // El formato por defecto incluye en el mensaje los datos de la consulta
+    errorFormat: process.env.NODE_ENV === 'production' ? 'minimal' : 'colorless',
   });
 
 if (process.env.NODE_ENV !== "production") {
@@ -30,9 +31,9 @@ if (process.env.NODE_ENV !== "production") {
 export async function connectDatabase(): Promise<void> {
   try {
     await prisma.$connect();
-    console.log('✅ Database connected successfully');
+    logger.info('Base de datos conectada');
   } catch (error) {
-    console.error('❌ Database connection failed:', error);
+    logger.error({ err: error }, 'No se pudo conectar a la base de datos');
     throw error;
   }
 }
@@ -43,9 +44,9 @@ export async function connectDatabase(): Promise<void> {
 export async function disconnectDatabase(): Promise<void> {
   try {
     await prisma.$disconnect();
-    console.log('🔌 Database disconnected');
+    logger.info('Base de datos desconectada');
   } catch (error) {
-    console.error('❌ Error disconnecting database:', error);
+    logger.error({ err: error }, 'Error al desconectar la base de datos');
     throw error;
   }
 }
@@ -58,7 +59,7 @@ export async function checkDatabaseConnection(): Promise<boolean> {
     await prisma.$queryRaw`SELECT 1`;
     return true;
   } catch (error) {
-    console.error('❌ Database health check failed:', error);
+    logger.error({ err: error }, 'La base de datos no responde');
     return false;
   }
 }

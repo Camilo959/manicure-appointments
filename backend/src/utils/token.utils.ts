@@ -77,8 +77,7 @@ export function decodeTokenUnsafe(token: string): DecodedToken | null {
     try {
         const decoded = jwt.decode(token) as DecodedToken;
         return decoded;
-    } catch (error) {
-        console.error('❌ Error decodificando token:', error);
+    } catch {
         return null;
     }
 }

@@ -16,7 +16,7 @@ npm run prisma:seed         # datos de ejemplo, solo para desarrollo
 npm run dev
 ```
 
-La API queda en `http://localhost:3000`; `GET /health` confirma que responde.
+La API queda en `http://localhost:3000`; `GET /health` confirma que responde. En `http://localhost:3000/api/docs` se pueden ver y probar todas las rutas.
 
 ## Tests
 
@@ -27,7 +27,7 @@ createdb manicure_appointments_test   # una sola vez
 npm test
 ```
 
-`DATABASE_URL_TEST` debe apuntar a esa base. Las migraciones se aplican solas al iniciar los tests.
+`DATABASE_URL_TEST` debe apuntar a esa base. No ejecutar dos veces los tests a la vez (por ejemplo, en la terminal y con la extensión Jest de VS Code): comparten la base y fallarían. Las migraciones se aplican solas al iniciar los tests.
 
 ## Documentación
 

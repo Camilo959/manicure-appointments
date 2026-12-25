@@ -1,3 +1,4 @@
+import { logger } from '../../config/logger';
 import { notificacionesService } from '../notificaciones';
 import { RecordatorioRepository } from './recordatorio.repository';
 import { RecordatorioService } from './recordatorio.service';
@@ -17,9 +18,10 @@ export function iniciarRecordatorios(): NodeJS.Timeout {
     enCurso = true;
 
     try {
-      await service.enviarPendientes();
+      const enviados = await service.enviarPendientes();
+      if (enviados > 0) logger.info({ enviados }, 'Recordatorios enviados');
     } catch (error) {
-      console.error('Error al enviar recordatorios:', error);
+      logger.error({ err: error }, 'Error al enviar recordatorios');
     } finally {
       enCurso = false;
     }

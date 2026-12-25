@@ -24,6 +24,7 @@ export enum TipoNotificacion {
 export interface NotificacionBase {
   destinatario: string; // Email del destinatario
   nombreDestinatario: string; // Nombre del cliente
+  numeroConfirmacion: string;
 }
 
 /**
@@ -39,7 +40,6 @@ export interface ServicioNotificacion {
  * Datos de entrada para notificación de cita creada
  */
 export interface InputCitaCreada extends NotificacionBase {
-  numeroConfirmacion: string;
   nombreTrabajadora: string;
   fecha: Date;
   servicios: ServicioNotificacion[];
@@ -52,7 +52,6 @@ export interface InputCitaCreada extends NotificacionBase {
  * Datos de entrada para notificación de cita confirmada
  */
 export interface InputCitaConfirmada extends NotificacionBase {
-  numeroConfirmacion: string;
   nombreTrabajadora: string;
   fecha: Date;
   servicios: ServicioNotificacion[];
@@ -65,7 +64,6 @@ export interface InputCitaConfirmada extends NotificacionBase {
  * Datos de entrada para notificación de cita cancelada
  */
 export interface InputCitaCancelada extends NotificacionBase {
-  numeroConfirmacion: string;
   nombreTrabajadora: string;
   fecha: Date;
   servicios: ServicioNotificacion[];
@@ -76,7 +74,6 @@ export interface InputCitaCancelada extends NotificacionBase {
  * Datos de entrada para notificación de cita reprogramada
  */
 export interface InputCitaReprogramada extends NotificacionBase {
-  numeroConfirmacion: string;
   nombreTrabajadora: string;
   fechaAnterior: Date;
   fecha: Date;
@@ -87,7 +84,6 @@ export interface InputCitaReprogramada extends NotificacionBase {
  * Datos de entrada para el recordatorio de una cita
  */
 export interface InputCitaRecordatorio extends NotificacionBase {
-  numeroConfirmacion: string;
   nombreTrabajadora: string;
   fecha: Date;
   servicios: string[];
