@@ -2,7 +2,7 @@ import request from 'supertest';
 import app from '../../../app';
 import prisma from '../../../config/prisma';
 import { fechaEnZona, formatearEnZona } from '../../../utils/fecha.utils';
-import { generateToken } from '../../../utils/token.utils';
+import { tokenPara } from '../../setup/test-helpers';
 
 describe('Contrato disponibilidad -> agendamiento', () => {
   const obtenerFechaFutura = (dias: number): string => {
@@ -92,7 +92,7 @@ describe('Contrato disponibilidad -> agendamiento', () => {
     });
 
     const fecha = obtenerFechaFutura(2);
-    const token = generateToken({ userId: user.id, rol: 'TRABAJADORA' });
+    const token = tokenPara(user);
 
     const disponibilidadInicial = await request(app)
       .get('/api/disponibilidad')

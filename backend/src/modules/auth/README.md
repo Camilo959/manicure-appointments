@@ -93,7 +93,8 @@ Este módulo utiliza **JWT stateless** para autenticación:
 - ✅ Compatible con arquitecturas distribuidas
 
 **Desventajas**:
-- ⚠️ No se puede revocar un token antes de su expiración (sin blacklist)
+- Cada token tiene un identificador (`jti`): `logout` lo registra en `SesionCerrada` y deja de servir
+- Desactivar al usuario o cambiar su contraseña aumenta `User.versionSesion` e invalida todos sus tokens
 - ⚠️ El token debe guardarse de forma segura en el cliente
 
 ### Estructura del Token
@@ -136,9 +137,7 @@ JWT_SECRET = 'tu_secret_key_aqui'
 ### Al hacer logout
 
 ✅ Token JWT debe ser válido  
-✅ El logout es manejado en el cliente (eliminando el token)  
-⚠️ Por ahora no se invalida el token en el servidor (stateless)  
-💡 Futuro: implementar blacklist para invalidación temprana  
+✅ El servidor invalida el token usado; las sesiones de otros dispositivos siguen activas  
 
 ## 📦 Responsabilidades por capa
 
@@ -571,14 +570,7 @@ Implementar sistema de refresh tokens para mejorar seguridad:
 - Refresh token de larga duración (30 días)
 - Almacenar refresh tokens en DB para revocación
 
-### 2. Token Blacklist
-
-Para invalidar tokens antes de su expiración:
-- Almacenar tokens invalidados en Redis (rápido)
-- Verificar blacklist en middleware de autenticación
-- Útil para logout inmediato o compromiso de seguridad
-
-### 3. Two-Factor Authentication (2FA)
+### 2. Two-Factor Authentication (2FA)
 
 Añadir segundo factor de autenticación:
 - TOTP (Google Authenticator, Authy)

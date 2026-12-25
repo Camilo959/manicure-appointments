@@ -1,12 +1,13 @@
 /**
  * Middleware de autenticación
  * 
- * Valida el token JWT en las peticiones y adjunta
+ * Valida el token JWT y su sesión en las peticiones y adjunta
  * el usuario autenticado al objeto request
  */
 
 import { Request, Response, NextFunction } from 'express';
-import { extractTokenFromHeader, verifyToken } from '../utils/token.utils';
+import { authService } from '../modules/auth/auth.service';
+import { extractTokenFromHeader, verifyToken, type DecodedToken } from '../utils/token.utils';
 
 /**
  * Middleware para proteger rutas que requieren autenticación
@@ -18,55 +19,42 @@ import { extractTokenFromHeader, verifyToken } from '../utils/token.utils';
  * 
  * Después de este middleware, `req.user` estará disponible
  */
-export function authenticate(
+export async function authenticate(
   req: Request,
   res: Response,
   next: NextFunction
-): void {
-  try {
-    // 1. Extraer token del header Authorization
-    const authHeader = req.headers.authorization;
-    const token = extractTokenFromHeader(authHeader);
+): Promise<void> {
+  const token = extractTokenFromHeader(req.headers.authorization);
 
-    if (!token) {
-      res.status(401).json({
-        success: false,
-        message: 'No se proporcionó token de autenticación',
-        error: 'MISSING_TOKEN',
-      });
-      return;
-    }
-
-    // 2. Verificar y decodificar token
-    const decoded = verifyToken(token);
-
-    // 3. Adjuntar usuario al request
-    req.user = {
-      userId: decoded.userId,
-      rol: decoded.rol,
-    };
-
-    // 4. Continuar al siguiente middleware/controlador
-    next();
-
-  } catch (error) {
-    // Manejar errores de token
-    const errorMessage = error instanceof Error ? error.message : 'Error de autenticación';
-
-    let statusCode = 401;
-    let errorCode = 'INVALID_TOKEN';
-
-    if (errorMessage.includes('expirado')) {
-      errorCode = 'TOKEN_EXPIRED';
-    } else if (errorMessage.includes('inválido')) {
-      errorCode = 'INVALID_TOKEN';
-    }
-
-    res.status(statusCode).json({
+  if (!token) {
+    res.status(401).json({
       success: false,
-      message: errorMessage,
-      error: errorCode,
+      message: 'No se proporcionó token de autenticación',
+      error: 'MISSING_TOKEN',
     });
+    return;
+  }
+
+  let decoded: DecodedToken;
+
+  try {
+    decoded = verifyToken(token);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Error de autenticación';
+
+    res.status(401).json({
+      success: false,
+      message,
+      error: message.includes('expirado') ? 'TOKEN_EXPIRED' : 'INVALID_TOKEN',
+    });
+    return;
+  }
+
+  try {
+    req.user = await authService.validarSesion(decoded);
+    next();
+  } catch (error) {
+    next(error);
   }
 }
 
@@ -81,11 +69,11 @@ export function optionalAuthenticate(
   req: Request,
   res: Response,
   next: NextFunction
-): void {
+): void | Promise<void> {
   if (!req.headers.authorization) {
     next();
     return;
   }
 
-  authenticate(req, res, next);
+  return authenticate(req, res, next);
 }

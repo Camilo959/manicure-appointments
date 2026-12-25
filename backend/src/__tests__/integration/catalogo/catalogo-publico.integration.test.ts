@@ -10,7 +10,7 @@ describe('Catálogo público', () => {
     const publico = await request(app).get('/api/servicios').expect(200);
     const admin = await request(app)
       .get('/api/servicios')
-      .set('Authorization', `Bearer ${tokenDe('ADMIN')}`)
+      .set('Authorization', `Bearer ${await tokenDe('ADMIN')}`)
       .expect(200);
 
     expect(publico.body.servicios.map((s: { id: string }) => s.id)).toEqual([activo.id]);
@@ -24,7 +24,7 @@ describe('Catálogo público', () => {
       await crearTrabajadora({ activa: false });
 
       const peticion = request(app).get('/api/trabajadoras');
-      if (rol) peticion.set('Authorization', `Bearer ${tokenDe(rol)}`);
+      if (rol) peticion.set('Authorization', `Bearer ${await tokenDe(rol)}`);
       const respuesta = await peticion.expect(200);
 
       expect(respuesta.body.trabajadoras).toEqual([{ id: activa.id, nombre: activa.nombre }]);
@@ -36,7 +36,7 @@ describe('Catálogo público', () => {
 
     const respuesta = await request(app)
       .get('/api/trabajadoras')
-      .set('Authorization', `Bearer ${tokenDe('TRABAJADORA')}`)
+      .set('Authorization', `Bearer ${await tokenDe('TRABAJADORA')}`)
       .expect(200);
 
     expect(respuesta.body.trabajadoras[0].email).toEqual(expect.any(String));

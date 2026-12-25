@@ -37,6 +37,31 @@ export class AuthRepository {
     }
 
     /**
+     * Datos necesarios para comprobar una sesión en cada petición
+     */
+    async buscarSesion(userId: string, sesionId: string) {
+        const [usuario, sesionCerrada] = await Promise.all([
+            prisma.user.findUnique({
+                where: { id: userId },
+                select: { rol: true, activo: true, versionSesion: true },
+            }),
+            prisma.sesionCerrada.findUnique({ where: { id: sesionId } }),
+        ]);
+
+        return { usuario, cerrada: sesionCerrada !== null };
+    }
+
+    /**
+     * Registrar el cierre de una sesión y borrar los registros ya vencidos
+     */
+    async cerrarSesion(id: string, expiraEn: Date): Promise<void> {
+        await prisma.$transaction([
+            prisma.sesionCerrada.deleteMany({ where: { expiraEn: { lt: new Date() } } }),
+            prisma.sesionCerrada.createMany({ data: { id, expiraEn }, skipDuplicates: true }),
+        ]);
+    }
+
+    /**
      * Buscar un usuario activo por email
      * 
      * Solo retorna usuarios con activo = true

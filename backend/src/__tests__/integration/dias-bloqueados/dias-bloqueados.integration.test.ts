@@ -7,8 +7,13 @@ const enDias = (dias: number) => sumarDias(fechaEnZona(new Date(), 'America/Bogo
 const RUTA = '/api/dias-bloqueados';
 
 describe('Días bloqueados', () => {
-  const admin = `Bearer ${tokenDe('ADMIN')}`;
-  const trabajadora = `Bearer ${tokenDe('TRABAJADORA')}`;
+  let admin: string;
+  let trabajadora: string;
+
+  beforeEach(async () => {
+    admin = `Bearer ${await tokenDe('ADMIN')}`;
+    trabajadora = `Bearer ${await tokenDe('TRABAJADORA')}`;
+  });
 
   const bloquear = (fecha: string, motivo?: string) =>
     request(app).post(RUTA).set('Authorization', admin).send({ fecha, motivo });

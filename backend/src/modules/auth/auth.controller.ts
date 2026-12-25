@@ -65,6 +65,8 @@ export const logout = async (
     next: NextFunction
 ): Promise<void> => {
     try {
+        await authService.cerrarSesion(req.user!);
+
         res.status(200).json({
             success: true,
             message: 'Sesión cerrada exitosamente',

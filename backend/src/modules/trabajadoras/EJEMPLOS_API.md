@@ -315,13 +315,6 @@ PATCH /api/trabajadoras/:id/estado
   "message": "No se puede desactivar la única trabajadora activa del sistema",
   "code": "LAST_ACTIVE_TRABAJADORA"
 }
-
-// 400 - User inactivo al intentar reactivar
-{
-  "success": false,
-  "message": "No se puede activar una trabajadora sin usuario activo",
-  "code": "USER_INACTIVE"
-}
 ```
 
 **Curl:**

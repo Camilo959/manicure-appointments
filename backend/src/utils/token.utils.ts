@@ -4,6 +4,7 @@
  * Funciones para generar, verificar y decodificar tokens JWT
  */
 
+import { randomUUID } from 'node:crypto';
 import jwt, { Secret, SignOptions } from 'jsonwebtoken';
 import config from '../config/env';
 
@@ -13,12 +14,14 @@ import config from '../config/env';
 export interface JwtPayload {
     userId: string;
     rol: 'ADMIN' | 'TRABAJADORA' | 'CLIENTE';
+    versionSesion: number; // Debe coincidir con la del usuario para que el token sirva
 }
 
 /**
  * Token decodificado con información adicional
  */
 export interface DecodedToken extends JwtPayload {
+    jti: string;  // Identifica esta sesión, para poder cerrarla
     iat: number;  // Issued at
     exp: number;  // Expiration time
 }
@@ -36,7 +39,7 @@ export function generateToken(payload: JwtPayload): string {
     if (!secret) throw new Error('JWT secret is not defined');
     if (!expiresIn) throw new Error('JWT expiration time is not defined');
 
-    return jwt.sign(payload, secret, { expiresIn, algorithm: 'HS256' });
+    return jwt.sign(payload, secret, { expiresIn, algorithm: 'HS256', jwtid: randomUUID() });
 }
 
 /**
@@ -48,7 +51,7 @@ export function generateToken(payload: JwtPayload): string {
  */
 export function verifyToken(token: string): DecodedToken {
     try {
-        const decoded = jwt.verify(token, config.jwt.secret) as DecodedToken;
+        const decoded = jwt.verify(token, config.jwt.secret, { algorithms: ['HS256'] }) as DecodedToken;
         return decoded;
     } catch (error) {
         if (error instanceof jwt.TokenExpiredError) {
