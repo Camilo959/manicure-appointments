@@ -132,7 +132,7 @@ model Cita {
 
 ## 📥 Endpoint: PATCH /api/citas/:id/confirmar
 
-**Acceso**: Autenticado  
+**Acceso**: ADMIN y TRABAJADORA  
 **Regla de estado**: Solo permite confirmar citas en `PENDIENTE`.
 
 ### Request
@@ -173,7 +173,7 @@ Retorna `CitaCreadaDTO` con estado actualizado:
 
 ## 📥 Endpoint: PATCH /api/citas/:id/cancelar
 
-**Acceso**: Autenticado  
+**Acceso**: ADMIN y TRABAJADORA  
 **Regla de estado**: Válido para `PENDIENTE`, `CONFIRMADA`, `REPROGRAMADA`.
 
 ### Request
@@ -256,7 +256,7 @@ Path params:
 
 ## 📥 Endpoint: GET /api/disponibilidad
 
-**Acceso**: Autenticado
+**Acceso**: Público
 
 ### Query params
 
@@ -278,13 +278,15 @@ serviciosIds[]=<uuid>
     "duracionTotalMinutos": 75,
     "slotsDisponibles": [
       {
-        "inicio": "2026-03-15T10:00:00.000Z",
-        "fin": "2026-03-15T11:15:00.000Z"
+        "inicio": "2026-03-15T15:00:00.000Z",
+        "fin": "2026-03-15T16:15:00.000Z"
       }
     ]
   }
 }
 ```
+
+Los horarios se devuelven en UTC: `15:00Z` son las 10:00 en Colombia. El frontend debe mostrarlos en `America/Bogota`.
 
 ### Reglas de negocio aplicadas
 
@@ -413,18 +415,19 @@ await repository.ejecutarEnTransaccion(async (tx) => {
 
 ---
 
-### 5️⃣ Gestión de clientes (Upsert)
+### 5️⃣ Gestión de clientes
 
 ```typescript
 const cliente = await tx.cliente.upsert({
   where: { telefono: data.telefono },
-  update: { nombre, email },
+  update: {},
   create: { nombre, telefono, email }
 });
 ```
 
 **Comportamiento**:
-- Si el teléfono existe → Actualiza nombre/email
+- Si el teléfono existe → Usa ese cliente sin modificarlo: el endpoint es público y el teléfono puede ser de otra persona
+- La respuesta devuelve los datos enviados, no los guardados
 - Si no existe → Crea nuevo cliente
 - ✅ **Idempotente**: Reintentar no crea duplicados
 

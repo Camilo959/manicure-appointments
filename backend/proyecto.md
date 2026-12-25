@@ -44,6 +44,9 @@ Toda la interfaz del backend (mensajes de error, validaciones, formatos de fecha
 - **Agendamiento público** (`POST /api/citas`): cualquier persona puede agendar sin autenticarse.
   - Recibe: nombre del cliente, teléfono, email (opcional), trabajadora, fecha, hora de inicio y lista de servicios.
   - Devuelve: datos de la cita con número de confirmación (`YYYYMMDD-XXXX`) y token de cancelación.
+  - Si el teléfono ya existe, la cita se asocia a ese cliente sin modificar ni mostrar sus datos. Los emails van a la dirección guardada.
+- **Confirmar y cancelar por id**: solo personal (ADMIN o cualquier TRABAJADORA). El cliente cancela con el enlace de su email, con 24 horas de anticipación.
+- **Zona horaria**: fechas y horas se interpretan en `ConfiguracionHoraria.zonaHoraria`; la API devuelve instantes en UTC.
 - **Validaciones temporales**: no se permiten citas en el pasado, fuera del máximo de anticipación, en días bloqueados, ni fuera del horario laboral configurado en BD.
 - **Detección de conflictos**: transacción `SERIALIZABLE` con bloqueo `FOR UPDATE` para prevenir solapamiento de horarios.
 - **Estados de cita**: `PENDIENTE`, `CONFIRMADA`, `CANCELADA`, `REPROGRAMADA`, `COMPLETADA`, `NO_ASISTIO`.
@@ -70,7 +73,7 @@ Toda la interfaz del backend (mensajes de error, validaciones, formatos de fecha
   - Si ese `Cliente` ya tiene cuenta, responde conflicto.
 - Perfil autenticado: `GET /api/clientes/me` (rol `CLIENTE`).
 - Historial autenticado: `GET /api/clientes/me/citas` (rol `CLIENTE`).
-- Se mantiene la creación/actualización implícita de `Cliente` por teléfono durante `POST /api/citas`.
+- `POST /api/citas` crea el `Cliente` si el teléfono es nuevo; nunca modifica uno existente.
 
 ### Notificaciones por Email (Módulo `notificaciones`)
 - Integración con **Resend** como proveedor de email.
@@ -206,17 +209,17 @@ backend/
 | `GET`    | `/api/clientes/me`                | CLIENTE      | Obtener perfil del cliente autenticado |
 | `GET`    | `/api/clientes/me/citas`          | CLIENTE      | Consultar historial de citas propio |
 | `POST`   | `/api/citas`                      | Público      | Agendar cita                         |
-| `PATCH`  | `/api/citas/:id/confirmar`        | Público      | Confirmar cita                       |
-| `PATCH`  | `/api/citas/:id/cancelar`         | Público      | Cancelar cita por id                 |
+| `PATCH`  | `/api/citas/:id/confirmar`        | Staff        | Confirmar cita                       |
+| `PATCH`  | `/api/citas/:id/cancelar`         | Staff        | Cancelar cita por id                 |
 | `PATCH`  | `/api/citas/cancelar/:token`      | Público      | Cancelar cita por token              |
-| `GET`    | `/api/disponibilidad`             | Autenticado  | Consultar disponibilidad             |
+| `GET`    | `/api/disponibilidad`             | Público      | Consultar disponibilidad             |
 | `POST`   | `/api/servicios`                  | ADMIN        | Crear servicio                       |
-| `GET`    | `/api/servicios`                  | Staff        | Listar servicios                     |
+| `GET`    | `/api/servicios`                  | Público      | Listar servicios (inactivos solo para ADMIN) |
 | `GET`    | `/api/servicios/:id`              | Staff        | Obtener servicio                     |
 | `PUT`    | `/api/servicios/:id`              | ADMIN        | Actualizar servicio                  |
 | `PATCH`  | `/api/servicios/:id/estado`       | ADMIN        | Cambiar estado de servicio           |
 | `POST`   | `/api/trabajadoras`               | ADMIN        | Crear trabajadora (compatibilidad)   |
-| `GET`    | `/api/trabajadoras`               | Staff        | Listar trabajadoras                  |
+| `GET`    | `/api/trabajadoras`               | Público      | Listar trabajadoras (solo id y nombre fuera del staff) |
 | `GET`    | `/api/trabajadoras/:id`           | ADMIN        | Obtener trabajadora                  |
 | `PUT`    | `/api/trabajadoras/:id`           | ADMIN        | Actualizar trabajadora               |
 | `PATCH`  | `/api/trabajadoras/:id/estado`    | ADMIN        | Cambiar estado de trabajadora        |
@@ -234,6 +237,7 @@ backend/
 | `JWT_SECRET`         | Clave secreta para JWT (≥32 chars)    | —              |
 | `JWT_EXPIRES_IN`     | Expiración del token                  | 7d             |
 | `BCRYPT_SALT_ROUNDS` | Rondas de hashing                     | 10             |
+| `DATABASE_URL_TEST`  | Base exclusiva para tests (se vacía)  | —              |
 | `RESEND_API_KEY`     | API key de Resend (opcional)          | —              |
 | `RESEND_FROM_EMAIL`  | Dirección de email remitente          | —              |
 
@@ -242,6 +246,7 @@ backend/
 ## Tareas Pendientes
 
 ### Alta Prioridad
+- [ ] **Verificar el teléfono al registrarse**: `POST /api/clientes/register` vincula la cuenta al cliente que tenga ese teléfono sin comprobar que sea suyo, y da acceso a su historial de citas.
 - [ ] **Frontend**: la carpeta `frontend/` está vacía – implementar interfaz de usuario (formulario de agendamiento público, panel de administración).
 - [ ] **Gestión completa de estados**: endpoints para marcar citas como `COMPLETADA`, `NO_ASISTIO`, `REPROGRAMADA`.
 
@@ -347,7 +352,7 @@ Checklist corta, en orden recomendado, para validar el backend en 1 sesión (60-
 5. Repetir register con teléfono ya vinculado: validar conflicto 409.
 
 **6) Disponibilidad (8 min)**
-1. GET /api/disponibilidad con token y parámetros válidos (fecha, trabajadora, servicios): devolver slots.
+1. GET /api/disponibilidad (público) con parámetros válidos (fecha, trabajadora, servicios): devolver slots.
 2. Probar fecha inválida, hora inválida o UUID inválido: devolver 400.
 3. Probar día bloqueado: no debe ofrecer disponibilidad.
 
@@ -356,8 +361,8 @@ Checklist corta, en orden recomendado, para validar el backend en 1 sesión (60-
 2. POST /api/citas con hora fuera de jornada: 400.
 3. POST /api/citas en pasado: 400.
 4. POST /api/citas que solape otra cita: 409.
-5. PATCH /api/citas/:id/confirmar público: estado cambia correctamente.
-6. PATCH /api/citas/:id/cancelar público: estado CANCELADA.
+5. PATCH /api/citas/:id/confirmar con token de staff: estado cambia correctamente (sin token: 401).
+6. PATCH /api/citas/:id/cancelar con token de staff: estado CANCELADA (sin token: 401).
 7. Crear otra cita y cancelar por token: PATCH /api/citas/cancelar/:token.
 8. Reintentar confirmar/cancelar una cita ya cancelada: validar comportamiento esperado y mensaje.
 

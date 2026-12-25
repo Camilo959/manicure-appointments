@@ -28,8 +28,8 @@ Content-Type: application/json
   "rol": "ADMIN"
 }
 
-### Sin token en disponibilidad (esperado 401)
-GET {{baseUrl}}/api/disponibilidad?fecha=2026-04-25&trabajadoraId={{trabajadoraId}}&serviciosIds={{servicioId}}
+### Confirmar cita sin token (esperado 401)
+PATCH {{baseUrl}}/api/citas/{{citaId}}/confirmar
 
 ### Payload invalido en crear cita (esperado 400)
 POST {{baseUrl}}/api/citas

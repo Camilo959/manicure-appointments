@@ -73,7 +73,7 @@ servicios/
 | Método | Ruta | Descripción | Acceso |
 |--------|------|-------------|--------|
 | `POST` | `/api/servicios` | Crear servicio | ADMIN |
-| `GET` | `/api/servicios` | Listar servicios | ADMIN, TRABAJADORA |
+| `GET` | `/api/servicios` | Listar servicios (inactivos solo para ADMIN) | Público |
 | `GET` | `/api/servicios/:id` | Obtener por ID | ADMIN, TRABAJADORA |
 | `PUT` | `/api/servicios/:id` | Actualizar servicio | ADMIN |
 | `PATCH` | `/api/servicios/:id/estado` | Cambiar estado (activo/inactivo) | ADMIN |

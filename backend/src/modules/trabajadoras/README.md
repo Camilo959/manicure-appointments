@@ -73,7 +73,7 @@ trabajadoras/
 | Método | Ruta | Descripción | Acceso |
 |--------|------|-------------|--------|
 | `POST` | `/api/trabajadoras` | Crear trabajadora + user (ruta de compatibilidad) | ADMIN |
-| `GET` | `/api/trabajadoras` | Listar trabajadoras | ADMIN, TRABAJADORA |
+| `GET` | `/api/trabajadoras` | Listar trabajadoras (solo id y nombre fuera del staff) | Público |
 | `GET` | `/api/trabajadoras/:id` | Obtener por ID | ADMIN |
 | `PUT` | `/api/trabajadoras/:id` | Actualizar trabajadora | ADMIN |
 | `PATCH` | `/api/trabajadoras/:id/estado` | Cambiar estado (activa/inactiva) | ADMIN |
