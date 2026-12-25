@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { type Router } from 'express';
 import cors from 'cors';
 
 import { config } from './config/env';
@@ -6,6 +6,7 @@ import { errorHandler } from './middlewares/error.middleware';
 import { registrarPeticiones } from './middlewares/registro.middleware';
 
 // Rutas
+import docsRoutes from './docs/docs.routes';
 import authRoutes from './modules/auth/auth.routes';
 import servicioRoutes from './modules/servicios/servicio.routes';
 import disponibilidadRoutes from './modules/citas/disponibilidad.routes';
@@ -31,16 +32,21 @@ app.get('/health', (_req, res) => {
 });
 
 // Rutas
-app.use('/api/auth', authRoutes);
-app.use('/api/servicios', servicioRoutes);
-app.use('/api/trabajadoras', trabajadoraRoutes);
-app.use('/api/usuarios', usuarioRoutes);
-app.use('/api/clientes', clienteRoutes);
-app.use('/api/disponibilidad', disponibilidadRoutes);
-app.use('/api/citas', citaRoutes);
-app.use('/api/dias-bloqueados', diaBloqueadoRoutes);
-app.use('/api/estadisticas', estadisticaRoutes);
+export const rutasApi: [prefijo: string, router: Router][] = [
+    ['/api/auth', authRoutes],
+    ['/api/servicios', servicioRoutes],
+    ['/api/trabajadoras', trabajadoraRoutes],
+    ['/api/usuarios', usuarioRoutes],
+    ['/api/clientes', clienteRoutes],
+    ['/api/disponibilidad', disponibilidadRoutes],
+    ['/api/citas', citaRoutes],
+    ['/api/dias-bloqueados', diaBloqueadoRoutes],
+    ['/api/estadisticas', estadisticaRoutes],
+];
 
+for (const [prefijo, router] of rutasApi) app.use(prefijo, router);
+
+if (config.nodeEnv !== 'production') app.use('/api/docs', docsRoutes);
 
 // Middleware de errores (SIEMPRE al final)
 app.use(errorHandler);

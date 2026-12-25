@@ -56,6 +56,10 @@ Toda la interfaz del backend (mensajes de error, validaciones, formatos de fecha
 - **Estados de cita**: `PENDIENTE`, `CONFIRMADA`, `CANCELADA`, `REPROGRAMADA`, `COMPLETADA`, `NO_ASISTIO`.
 - **Disponibilidad** (`GET /api/disponibilidad`): consulta de slots disponibles usando la misma configuración horaria persistida que agendamiento (ventana, intervalo y máximo de anticipación).
 
+### Documentación interactiva
+- `http://localhost:3000/api/docs` permite ver y probar todas las rutas; `/api/docs/openapi.json` es el documento OpenAPI, útil para generar el cliente del frontend. No se publica con `NODE_ENV=production`.
+- Los datos de entrada salen de los esquemas Zod. Una ruta nueva se agrega en `src/docs/openapi.ts`: un test falla si falta o si su acceso no coincide con el real. Las respuestas exitosas no están descritas campo por campo.
+
 ### Logs
 - Una línea JSON por evento con `pino` (`src/config/logger.ts`); `npm run dev` los muestra en formato legible. En los tests están apagados.
 - Cada petición deja una línea con id, método, ruta, estado, duración, usuario y código de error. El id también va en el encabezado `X-Request-Id`.
@@ -232,6 +236,7 @@ backend/
 | Método   | Ruta                              | Acceso       | Descripción                          |
 |----------|-----------------------------------|--------------|--------------------------------------|
 | `GET`    | `/health`                         | Público      | Health check                         |
+| `GET`    | `/api/docs`                       | Público (no en producción) | Documentación interactiva |
 | `POST`   | `/api/auth/login`                 | Público      | Iniciar sesión                       |
 | `GET`    | `/api/auth/me`                    | Autenticado  | Obtener usuario actual               |
 | `POST`   | `/api/auth/logout`                | Autenticado  | Cerrar la sesión del dispositivo     |
@@ -301,7 +306,6 @@ backend/
 
 ### Baja Prioridad
 - [ ] **Despliegue automático**: la integración continua (tipos y tests) ya corre en GitHub Actions; falta el despliegue.
-- [ ] **Documentación de API**: generar documentación interactiva con Swagger/OpenAPI.
 
 ---
 
