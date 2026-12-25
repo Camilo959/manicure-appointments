@@ -11,6 +11,7 @@ import trabajadoraRoutes from './modules/trabajadoras/trabajadora.routes';
 import citaRoutes from './modules/citas/cita.routes';
 import usuarioRoutes from './modules/usuarios/usuario.routes';
 import clienteRoutes from './modules/clientes/cliente.routes';
+import diaBloqueadoRoutes from './modules/dias-bloqueados/dia-bloqueado.routes';
 
 export const app = express();
 
@@ -31,6 +32,7 @@ app.use('/api/usuarios', usuarioRoutes);
 app.use('/api/clientes', clienteRoutes);
 app.use('/api/disponibilidad', disponibilidadRoutes);
 app.use('/api/citas', citaRoutes);
+app.use('/api/dias-bloqueados', diaBloqueadoRoutes);
 
 
 // Middleware de errores (SIEMPRE al final)
