@@ -66,7 +66,9 @@ type CitaCanceladaEnriquecida = InputCitaCancelada & {
 export class NotificacionesService {
   private emailProvider: EmailProvider | null = null;
   private habilitado: boolean = false;
-  private readonly remitentePorDefecto: string = 'Manicure Spa <onboarding@resend.dev>'; // Cambiar en producción
+  // El dominio de prueba de Resend solo entrega correos al dueño de la cuenta
+  private readonly remitentePorDefecto: string =
+    config.resend.fromEmail || 'Manicure Spa <onboarding@resend.dev>';
 
   constructor(emailProvider?: EmailProvider) {
     this.inicializar(emailProvider);
