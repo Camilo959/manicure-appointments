@@ -13,6 +13,7 @@
 # 7) 07_disponibilidad.http
 # 8) 08_citas.http
 # 9) 09_permisos.http
+# 10) 10_dias_bloqueados.http
 #
 # Notas:
 # - Ejecuta "Send Request" encima de cada bloque ###.

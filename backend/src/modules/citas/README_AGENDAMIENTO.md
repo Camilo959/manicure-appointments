@@ -133,7 +133,7 @@ model Cita {
 ## 📥 Endpoint: PATCH /api/citas/:id/confirmar
 
 **Acceso**: ADMIN y TRABAJADORA  
-**Regla de estado**: Solo permite confirmar citas en `PENDIENTE`.
+**Regla de estado**: Solo permite confirmar citas en `PENDIENTE` o `REPROGRAMADA`.
 
 ### Request
 
@@ -218,7 +218,7 @@ Body (opcional):
 
 **Acceso**: Público  
 **Reglas de negocio**:
-- Solo permite cancelar citas en `PENDIENTE` y `CONFIRMADA`.
+- Solo permite cancelar citas en `PENDIENTE`, `CONFIRMADA` y `REPROGRAMADA`.
 - La cita no puede estar en el pasado.
 - Deben faltar más de 24 horas para `fechaInicio`.
 

@@ -1,5 +1,6 @@
 import { CitaRepository, type CitaConRelaciones } from './cita.repository';
-import type { AgendarCitaPublicaInput, CitaCreadaDTO } from './cita.types';
+import type { AgendarCitaPublicaInput, CitaCreadaDTO, CitaStaffDTO } from './cita.types';
+import type { ListarCitasInput, ReprogramarCitaInput } from './cita.validation';
 import type { ConfiguracionHorariaAgenda } from './cita.types';
 import {
   TrabajadoraNoDisponibleError,
@@ -22,18 +23,21 @@ import {
   generarNumeroConfirmacion,
   formatearFecha,
 } from './cita.utils';
-import { EstadoCita } from '../../../generated/prisma/client';
+import { EstadoCita, type Prisma } from '../../../generated/prisma/client';
+import { ESTADOS_OCUPADOS } from '../../types/disponibilidad.types';
 import {
   notificacionesService,
   type InputCitaCancelada,
   type InputCitaConfirmada,
   type InputCitaCreada,
+  type InputCitaReprogramada,
 } from '../notificaciones';
 import { validarFechaMaxima } from './disponibilidad.validation';
 import {
   combinarFechaHora,
   fechaEnZona,
   horaAMinutos,
+  sumarDias,
   ZONA_HORARIA_POR_DEFECTO,
 } from '../../utils/fecha.utils';
 
@@ -88,64 +92,17 @@ export class CitaService {
         // PASO 3: Calcular fechas y duraciones
         // ═══════════════════════════════════════════════════════
         const config = await this.repository.obtenerConfiguracionHorarios(tx);
-        const fechaInicio = combinarFechaHora(
-          data.fecha,
-          data.horaInicio,
-          config.zonaHoraria
-        );
         const duracionTotal = calcularDuracionTotal(servicios);
         const precioTotal = calcularPrecioTotal(servicios);
-        const fechaFin = calcularFechaFin(fechaInicio, duracionTotal);
 
         // ═══════════════════════════════════════════════════════
-        // PASO 4: Validaciones temporales
+        // PASOS 4 y 5: Validar fecha, horario y solapamiento
         // ═══════════════════════════════════════════════════════
-
-        // 4.1: No permitir citas en el pasado
-        if (!esFechaFutura(fechaInicio)) {
-          throw new FechaEnPasadoError();
-        }
-
-        // 4.2: Fecha dentro de la ventana máxima de anticipación
-        const hoy = fechaEnZona(new Date(), config.zonaHoraria);
-        if (!validarFechaMaxima(data.fecha, hoy, config.maxDiasAnticipacion)) {
-          throw new FechaFueraDeRangoError(config.maxDiasAnticipacion);
-        }
-
-        // 4.3: Verificar día bloqueado
-        const esDiaBloqueado = await this.repository.verificarDiaBloqueado(
-          data.fecha,
+        const { fechaInicio, fechaFin } = await this.validarEspacioEnAgenda(
+          { ...data, duracionTotal },
+          config,
           tx
         );
-
-        if (esDiaBloqueado) {
-          throw new DiaBloqueadoError(data.fecha);
-        }
-
-        // 4.4: Validar horario laboral
-        this.validarHorarioLaboral(data.horaInicio, duracionTotal, config);
-
-        // 4.5: Validar duración máxima
-        if (duracionTotal > config.duracionMaximaCitaMinutos) {
-          throw new DuracionInvalidaError();
-        }
-
-        // ═══════════════════════════════════════════════════════
-        // PASO 5: CRÍTICO - Verificar solapamiento con lock
-        // ═══════════════════════════════════════════════════════
-        // Esto bloquea las filas con FOR UPDATE para prevenir
-        // que otra transacción concurrente cree una cita solapada
-        const citasSolapadas = await this.repository.buscarCitasSolapadas(
-          data.trabajadoraId,
-          fechaInicio,
-          fechaFin,
-          tx
-        );
-
-        if (citasSolapadas.length > 0) {
-          // Si hay solapamiento, abortar la transacción
-          throw new SolapamientoCitaError();
-        }
 
         // ═══════════════════════════════════════════════════════
         // PASO 6: Crear o actualizar cliente
@@ -224,7 +181,12 @@ export class CitaService {
         throw new CitaNoEncontradaError();
       }
 
-      if (cita.estado !== EstadoCita.PENDIENTE) {
+      const estadosConfirmables: EstadoCita[] = [
+        EstadoCita.PENDIENTE,
+        EstadoCita.REPROGRAMADA,
+      ];
+
+      if (!estadosConfirmables.includes(cita.estado)) {
         throw new CitaEstadoInvalidoError(cita.estado, 'confirmar');
       }
 
@@ -275,6 +237,7 @@ export class CitaService {
       const estadosCancelables: EstadoCita[] = [
         EstadoCita.PENDIENTE,
         EstadoCita.CONFIRMADA,
+        EstadoCita.REPROGRAMADA,
       ];
 
       if (!estadosCancelables.includes(cita.estado)) {
@@ -308,6 +271,172 @@ export class CitaService {
     ).catch((error) => {
       console.error('Error al enviar notificación de cancelación:', error);
     });
+  }
+
+  /**
+   * Listar citas para el personal, con filtros y paginación
+   */
+  async listarCitas(filtros: ListarCitasInput) {
+    const { desde, hasta, estado, trabajadoraId, pagina, limite } = filtros;
+    const { zonaHoraria } = await this.repository.obtenerConfiguracionHorarios();
+
+    const { citas, total } = await this.repository.listarCitas(
+      {
+        estado,
+        trabajadoraId,
+        fechaInicio: {
+          gte: desde && combinarFechaHora(desde, '00:00', zonaHoraria),
+          lt: hasta && combinarFechaHora(sumarDias(hasta, 1), '00:00', zonaHoraria),
+        },
+      },
+      pagina,
+      limite
+    );
+
+    return { citas: citas.map((cita) => this.formatearCitaStaff(cita)), total, pagina, limite };
+  }
+
+  async obtenerCita(citaId: string): Promise<CitaStaffDTO> {
+    const cita = await this.repository.buscarCitaPorIdConRelaciones(citaId);
+
+    if (!cita) {
+      throw new CitaNoEncontradaError();
+    }
+
+    return this.formatearCitaStaff(cita);
+  }
+
+  /**
+   * Registrar si el cliente asistió. Solo aplica cuando la cita ya comenzó.
+   */
+  async registrarResultado(
+    citaId: string,
+    resultado: 'COMPLETADA' | 'NO_ASISTIO'
+  ): Promise<CitaStaffDTO> {
+    const cita = await this.repository.ejecutarEnTransaccion(async (tx) => {
+      const actual = await this.repository.buscarCitaPorIdConRelaciones(citaId, tx);
+
+      if (!actual) {
+        throw new CitaNoEncontradaError();
+      }
+
+      if (!ESTADOS_OCUPADOS.includes(actual.estado)) {
+        throw new CitaEstadoInvalidoError(actual.estado, 'cerrar');
+      }
+
+      if (esFechaFutura(actual.fechaInicio)) {
+        throw new CitaEstadoInvalidoError(
+          actual.estado,
+          'cerrar',
+          'La cita todavía no ha comenzado'
+        );
+      }
+
+      return this.repository.actualizarEstadoCita(citaId, resultado, tx);
+    });
+
+    return this.formatearCitaStaff(cita);
+  }
+
+  /**
+   * Mover una cita activa a otra fecha, hora o trabajadora.
+   * Conserva la duración y el precio acordados al agendar.
+   */
+  async reprogramarCita(citaId: string, data: ReprogramarCitaInput): Promise<CitaStaffDTO> {
+    const { cita, fechaAnterior } = await this.repository.ejecutarEnTransaccion(
+      async (tx) => {
+        const actual = await this.repository.buscarCitaPorIdConRelaciones(citaId, tx);
+
+        if (!actual) {
+          throw new CitaNoEncontradaError();
+        }
+
+        if (!ESTADOS_OCUPADOS.includes(actual.estado)) {
+          throw new CitaEstadoInvalidoError(actual.estado, 'reprogramar');
+        }
+
+        const trabajadoraId = data.trabajadoraId ?? actual.trabajadoraId;
+
+        if (!(await this.repository.buscarTrabajadoraActiva(trabajadoraId, tx))) {
+          throw new TrabajadoraNoDisponibleError('seleccionada');
+        }
+
+        const config = await this.repository.obtenerConfiguracionHorarios(tx);
+        const horario = await this.validarEspacioEnAgenda(
+          { ...data, trabajadoraId, duracionTotal: actual.duracionTotal, citaId },
+          config,
+          tx
+        );
+
+        return {
+          cita: await this.repository.reprogramarCita(citaId, { ...horario, trabajadoraId }, tx),
+          fechaAnterior: actual.fechaInicio,
+        };
+      },
+      { isolationLevel: 'Serializable', timeout: 10000 }
+    );
+
+    this.enviarNotificacionCitaReprogramada(cita, fechaAnterior).catch((error) => {
+      console.error('Error al enviar notificación de cita reprogramada:', error);
+    });
+
+    return this.formatearCitaStaff(cita);
+  }
+
+  /**
+   * Comprueba que un horario se pueda reservar y devuelve sus instantes.
+   *
+   * Debe ejecutarse en una transacción Serializable. `citaId` es la cita que se
+   * está moviendo, para que no choque consigo misma.
+   */
+  private async validarEspacioEnAgenda(
+    datos: {
+      fecha: string;
+      horaInicio: string;
+      trabajadoraId: string;
+      duracionTotal: number;
+      citaId?: string;
+    },
+    config: ConfiguracionHorariaAgenda,
+    tx: Prisma.TransactionClient
+  ): Promise<{ fechaInicio: Date; fechaFin: Date }> {
+    const { fecha, horaInicio, trabajadoraId, duracionTotal, citaId } = datos;
+    const fechaInicio = combinarFechaHora(fecha, horaInicio, config.zonaHoraria);
+    const fechaFin = calcularFechaFin(fechaInicio, duracionTotal);
+
+    if (!esFechaFutura(fechaInicio)) {
+      throw new FechaEnPasadoError();
+    }
+
+    const hoy = fechaEnZona(new Date(), config.zonaHoraria);
+    if (!validarFechaMaxima(fecha, hoy, config.maxDiasAnticipacion)) {
+      throw new FechaFueraDeRangoError(config.maxDiasAnticipacion);
+    }
+
+    if (await this.repository.verificarDiaBloqueado(fecha, tx)) {
+      throw new DiaBloqueadoError(fecha);
+    }
+
+    this.validarHorarioLaboral(horaInicio, duracionTotal, config);
+
+    if (duracionTotal > config.duracionMaximaCitaMinutos) {
+      throw new DuracionInvalidaError();
+    }
+
+    // CRÍTICO: bloquea las filas con FOR UPDATE para que otra transacción
+    // concurrente no pueda crear una cita solapada.
+    const solapadas = await this.repository.buscarCitasSolapadas(
+      trabajadoraId,
+      fechaInicio,
+      fechaFin,
+      tx
+    );
+
+    if (solapadas.some((cita) => cita.id !== citaId)) {
+      throw new SolapamientoCitaError();
+    }
+
+    return { fechaInicio, fechaFin };
   }
 
   /**
@@ -363,6 +492,11 @@ export class CitaService {
       tokenCancelacion: cita.tokenCancelacion,
       instrucciones: this.generarInstrucciones(cita, zonaHoraria),
     };
+  }
+
+  private formatearCitaStaff(cita: CitaConRelaciones): CitaStaffDTO {
+    const { tokenCancelacion, instrucciones, ...datos } = this.formatearRespuestaCita(cita);
+    return datos;
   }
 
   /**
@@ -454,6 +588,29 @@ export class CitaService {
     if (resultado.exito) {
       console.log(`✅ Notificación de cita confirmada enviada a ${cita.cliente.email}`);
     } else {
+      console.error(`❌ Error al enviar notificación: ${resultado.error}`);
+    }
+  }
+
+  private async enviarNotificacionCitaReprogramada(
+    cita: CitaConRelaciones,
+    fechaAnterior: Date
+  ): Promise<void> {
+    if (!cita.cliente.email) return;
+
+    const datosNotificacion: InputCitaReprogramada = {
+      destinatario: cita.cliente.email,
+      nombreDestinatario: cita.cliente.nombre,
+      numeroConfirmacion: cita.numeroConfirmacion,
+      nombreTrabajadora: cita.trabajadora.nombre,
+      fechaAnterior,
+      fecha: cita.fechaInicio,
+      tokenCancelacion: cita.tokenCancelacion,
+    };
+
+    const resultado = await notificacionesService.enviarCitaReprogramada(datosNotificacion);
+
+    if (!resultado.exito) {
       console.error(`❌ Error al enviar notificación: ${resultado.error}`);
     }
   }
