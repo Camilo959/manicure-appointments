@@ -7,8 +7,8 @@
 
 import dotenv from 'dotenv';
 
-// Cargar variables de entorno
-dotenv.config();
+// Cargar variables de entorno (`quiet`: su aviso no es JSON y rompería el log)
+dotenv.config({ quiet: true });
 
 /**
  * Validar que una variable de entorno exista
