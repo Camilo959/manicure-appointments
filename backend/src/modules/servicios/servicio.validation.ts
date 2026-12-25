@@ -17,6 +17,7 @@ export const crearServicioSchema = z.object({
       .max(480, 'La duración no puede superar 480 minutos (8 horas)'),
     precio: z
       .number({ message: 'El precio es obligatorio' })
+      .int('El precio debe ser un número entero, sin decimales')
       .positive('El precio debe ser mayor a 0'),
   }),
 });
@@ -43,6 +44,7 @@ export const actualizarServicioSchema = z.object({
       .optional(),
     precio: z
       .number()
+      .int('El precio debe ser un número entero, sin decimales')
       .positive('El precio debe ser mayor a 0')
       .optional(),
   }),

@@ -60,6 +60,7 @@ describe('Servicios', () => {
       { duracionMinutos: 0 },
       { duracionMinutos: 481 },
       { precio: 0 },
+      { precio: 1000.5 },
     ])('rechaza datos inválidos: %j', async (dato) => {
       const { body } = await enviar('post', RUTA, { ...nuevo, ...dato }).expect(400);
 
