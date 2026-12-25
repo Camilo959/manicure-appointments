@@ -56,6 +56,12 @@ Toda la interfaz del backend (mensajes de error, validaciones, formatos de fecha
 - **Estados de cita**: `PENDIENTE`, `CONFIRMADA`, `CANCELADA`, `REPROGRAMADA`, `COMPLETADA`, `NO_ASISTIO`.
 - **Disponibilidad** (`GET /api/disponibilidad`): consulta de slots disponibles usando la misma configuración horaria persistida que agendamiento (ventana, intervalo y máximo de anticipación).
 
+### Estadísticas (Módulo `estadisticas`)
+- `GET /api/estadisticas?desde=2026-03-01&hasta=2026-03-31`, solo ADMIN. Ambas fechas incluidas, en la zona del negocio; sin fechas usa el mes actual. Máximo 366 días.
+- **Ingresos reales**: citas `COMPLETADA`. **Ingresos esperados**, aparte: citas pendientes, confirmadas y reprogramadas.
+- **Tasa de inasistencia**: `NO_ASISTIO` sobre las citas ya cerradas (completadas y no asistidas), de 0 a 1.
+- Los desgloses por día, trabajadora y servicio (los 5 más pedidos) no cuentan las canceladas, y sus ingresos son solo los reales. Los días sin citas no aparecen.
+
 ### Días Bloqueados (Módulo `dias-bloqueados`)
 - El ADMIN bloquea y desbloquea días; el personal los consulta (`desde` omite los anteriores a esa fecha).
 - Bloquear un día no cancela sus citas: la respuesta incluye `citasActivas` para reprogramarlas o cancelarlas.
@@ -193,6 +199,7 @@ backend/
 │   │   ├── auth/                 # Autenticación (login / me / logout)
 │   │   ├── citas/                # Agendamiento y disponibilidad
 │   │   ├── dias-bloqueados/      # Días sin atención
+│   │   ├── estadisticas/         # Citas e ingresos por periodo
 │   │   ├── recordatorios/        # Aviso 24 horas antes de la cita
 │   │   ├── servicios/            # CRUD de servicios
 │   │   ├── usuarios/             # Gestión de personal (ADMIN/TRABAJADORA)
@@ -240,6 +247,7 @@ backend/
 | `GET`    | `/api/dias-bloqueados`            | Staff        | Listar días bloqueados               |
 | `POST`   | `/api/dias-bloqueados`            | ADMIN        | Bloquear un día                      |
 | `DELETE` | `/api/dias-bloqueados/:id`        | ADMIN        | Desbloquear un día                   |
+| `GET`    | `/api/estadisticas`               | ADMIN        | Citas e ingresos de un periodo       |
 | `PATCH`  | `/api/citas/:id/confirmar`        | Staff        | Confirmar cita                       |
 | `PATCH`  | `/api/citas/:id/cancelar`         | Staff        | Cancelar cita por id                 |
 | `PATCH`  | `/api/citas/cancelar/:token`      | Público      | Cancelar cita por token              |
@@ -286,7 +294,6 @@ backend/
 - [ ] **Convergencia de onboarding**: evaluar retiro progresivo de `POST /api/trabajadoras` como ruta de compatibilidad y centralizar alta de staff en `POST /api/usuarios`.
 
 ### Baja Prioridad
-- [ ] **Dashboard de estadísticas**: métricas para la administradora (citas por día/semana, ingresos, trabajadoras con más citas, etc.).
 - [ ] **Logging estructurado**: integrar un logger (Winston/Pino) para registros de producción.
 - [ ] **Despliegue automático**: la integración continua (tipos y tests) ya corre en GitHub Actions; falta el despliegue.
 - [ ] **Documentación de API**: generar documentación interactiva con Swagger/OpenAPI.

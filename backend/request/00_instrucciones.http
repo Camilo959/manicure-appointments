@@ -14,6 +14,7 @@
 # 8) 08_citas.http
 # 9) 09_permisos.http
 # 10) 10_dias_bloqueados.http
+# 11) 11_estadisticas.http
 #
 # Notas:
 # - Ejecuta "Send Request" encima de cada bloque ###.
@@ -25,6 +26,7 @@
 #
 # Variables globales usadas entre archivos:
 # - adminToken, clienteToken
+# - clienteId
 # - trabajadoraId, servicioId, servicioId2
 # - citaId, tokenCancelacion
 
