@@ -99,7 +99,7 @@ export class ClienteService {
           id: citaServicio.servicio.id,
           nombre: citaServicio.servicio.nombre,
           duracionMinutos: citaServicio.servicio.duracionMinutos,
-          precio: Number(citaServicio.servicio.precio),
+          precio: citaServicio.precioUnitario,
         })),
       })),
     };

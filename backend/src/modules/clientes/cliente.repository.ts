@@ -28,7 +28,6 @@ const citasClienteInclude = {
           id: true,
           nombre: true,
           duracionMinutos: true,
-          precio: true,
         },
       },
     },

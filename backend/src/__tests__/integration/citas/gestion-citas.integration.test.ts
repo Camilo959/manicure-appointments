@@ -9,7 +9,12 @@ import {
   fechaParaColumnaDate,
   sumarDias,
 } from '../../../utils/fecha.utils';
-import { crearServicio, crearTrabajadora, tokenDe } from '../../setup/test-helpers';
+import {
+  crearCita as crearCitaConServicio,
+  crearServicio,
+  crearTrabajadora,
+  tokenDe,
+} from '../../setup/test-helpers';
 
 const ZONA = 'America/Bogota';
 const enDias = (dias: number) => sumarDias(fechaEnZona(new Date(), ZONA), dias);
@@ -219,5 +224,15 @@ describe('Gestión de citas por el personal', () => {
       .set('Authorization', `Bearer ${await tokenDe('ADMIN')}`)
       .send({ activo: false })
       .expect(409);
+  });
+
+  it('conserva el precio cobrado aunque el servicio cambie de precio', async () => {
+    const { id } = await crearCitaConServicio({ precio: 30000 });
+    await prisma.servicio.updateMany({ data: { precio: 99000 } });
+
+    const { body } = await get(`/api/citas/${id}`).expect(200);
+
+    expect(body.data.precioTotal).toBe(30000);
+    expect(body.data.servicios[0].precio).toBe(30000);
   });
 });

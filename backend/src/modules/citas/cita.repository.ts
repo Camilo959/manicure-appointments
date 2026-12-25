@@ -25,7 +25,6 @@ const citaConRelacionesInclude = {
           id: true,
           nombre: true,
           duracionMinutos: true,
-          precio: true,
         },
       },
     },
