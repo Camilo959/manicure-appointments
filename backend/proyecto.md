@@ -89,11 +89,13 @@ Toda la interfaz del backend (mensajes de error, validaciones, formatos de fecha
 
 ### Notificaciones por Email (Módulo `notificaciones`)
 - Integración con **Resend** como proveedor de email.
-- Cuatro tipos de notificación con plantillas HTML:
+- Cinco tipos de notificación con plantillas HTML:
   - `CITA_CREADA` – al agendar una cita.
   - `CITA_CONFIRMADA` – al confirmar una cita.
   - `CITA_CANCELADA` – al cancelar una cita.
   - `CITA_REPROGRAMADA` – al reprogramar una cita.
+  - `CITA_RECORDATORIO` – 24 horas antes de la cita.
+- **Recordatorios**: el servidor revisa cada 15 minutos las citas activas (pendientes, confirmadas y reprogramadas) de las próximas 24 horas. Envía uno por cita y reintenta si falla. No se envía si la cita se agendó o movió con menos de 24 horas. Requiere que el proceso de la API esté siempre encendido.
 - Degradación elegante: si la API key no está configurada, registra advertencia pero no bloquea el flujo.
 - Envío asíncrono: no bloquea la respuesta al cliente.
 - Formato localizado: fechas en español, precios en pesos colombianos (COP).
@@ -191,6 +193,7 @@ backend/
 │   │   ├── auth/                 # Autenticación (login / me / logout)
 │   │   ├── citas/                # Agendamiento y disponibilidad
 │   │   ├── dias-bloqueados/      # Días sin atención
+│   │   ├── recordatorios/        # Aviso 24 horas antes de la cita
 │   │   ├── servicios/            # CRUD de servicios
 │   │   ├── usuarios/             # Gestión de personal (ADMIN/TRABAJADORA)
 │   │   ├── trabajadoras/         # CRUD de trabajadoras
@@ -281,7 +284,6 @@ backend/
 - [ ] **Paginación**: agregar paginación a listados de servicios, trabajadoras y clientes.
 - [ ] **Historial de citas por cliente**: endpoint para consultar citas pasadas de un cliente por teléfono o número de confirmación.
 - [ ] **Dashboard de estadísticas**: métricas para la administradora (citas por día/semana, ingresos, trabajadoras con más citas, etc.).
-- [ ] **Recordatorios automáticos**: programar envío de emails recordando la cita al cliente (ej. 24h antes).
 - [ ] **Logging estructurado**: integrar un logger (Winston/Pino) para registros de producción.
 - [ ] **Despliegue automático**: la integración continua (tipos y tests) ya corre en GitHub Actions; falta el despliegue.
 - [ ] **Documentación de API**: generar documentación interactiva con Swagger/OpenAPI.

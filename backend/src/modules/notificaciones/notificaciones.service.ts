@@ -26,6 +26,7 @@ import type {
   InputCitaConfirmada,
   InputCitaCancelada,
   InputCitaReprogramada,
+  InputCitaRecordatorio,
   ResultadoEnvio,
   ConfiguracionEmail,
   EmailProvider,
@@ -33,6 +34,7 @@ import type {
 import { ResendEmailProvider } from './resend.provider';
 import { generarEmailCitaCreada } from './templates/cita-creada.template';
 import { generarEmailCitaConfirmada } from './templates/cita-confirmada.template';
+import { generarEmailCitaRecordatorio } from './templates/cita-recordatorio.template';
 import { generarEmailCitaReprogramada } from './templates/cita-reprogramada.template';
 import { generarEmailCitaCancelada } from './templates/cita-cancelada.template';
 import {
@@ -191,6 +193,19 @@ export class NotificacionesService {
         html: generarEmailCitaReprogramada(input),
       }),
       TipoNotificacion.CITA_REPROGRAMADA
+    );
+  }
+
+  async enviarCitaRecordatorio(datos: InputCitaRecordatorio): Promise<ResultadoEnvio> {
+    return await this.procesarNotificacion(
+      datos,
+      (input) => input,
+      (input) => ({
+        remitente: this.remitentePorDefecto,
+        asunto: `⏰ Recordatorio de tu cita - ${input.numeroConfirmacion}`,
+        html: generarEmailCitaRecordatorio(input),
+      }),
+      TipoNotificacion.CITA_RECORDATORIO
     );
   }
 

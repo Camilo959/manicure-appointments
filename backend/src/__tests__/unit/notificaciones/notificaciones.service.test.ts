@@ -41,6 +41,24 @@ describe('NotificacionesService', () => {
 		});
 	});
 
+	test('deberia enviar el recordatorio en hora de Colombia y escapar los datos', async () => {
+		mockSend.mockResolvedValue({ id: 'msg_124' });
+
+		await notificacionesService.enviarCitaRecordatorio({
+			destinatario: 'test@example.com',
+			nombreDestinatario: '<b>Laura</b>',
+			numeroConfirmacion: 'ABC123',
+			nombreTrabajadora: 'Ana',
+			fecha: new Date('2099-10-02T01:30:00.000Z'),
+			servicios: ['Manicure', 'Pedicure'],
+		});
+
+		const { html } = mockSend.mock.calls[0][0];
+		expect(html).toContain('1 de octubre de 2099, 20:30');
+		expect(html).toContain('Manicure, Pedicure');
+		expect(html).toContain('&lt;b&gt;Laura');
+	});
+
 	test('deberia fallar con email invalido sin intentar enviar', async () => {
 		const result = await notificacionesService.enviarCitaCreada({
 			destinatario: 'correo-invalido',
