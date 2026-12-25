@@ -197,13 +197,23 @@ export class CitaService {
     // ═══════════════════════════════════════════════════════
     // IMPORTANTE: Esto se ejecuta FUERA de la transacción
     // para no bloquearla. Si falla el email, la cita ya está creada.
+    // Se envía al email guardado del cliente, no al que escribió el visitante.
     const citaCreada = this.formatearRespuestaCita(cita, zonaHoraria);
     this.enviarNotificacionCitaCreada(citaCreada).catch((error) => {
       // Log del error pero no propagar
       console.error('Error al enviar notificación de cita creada:', error);
     });
 
-    return citaCreada;
+    // El teléfono puede pertenecer a otra persona: se devuelve lo que envió el
+    // visitante, nunca los datos guardados del cliente.
+    return {
+      ...citaCreada,
+      cliente: {
+        nombre: data.nombreCliente,
+        telefono: data.telefono,
+        email: data.email || undefined,
+      },
+    };
   }
 
   async confirmarCita(citaId: string): Promise<CitaCreadaDTO> {

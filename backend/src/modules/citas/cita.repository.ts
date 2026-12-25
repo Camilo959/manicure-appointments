@@ -50,15 +50,15 @@ export class CitaRepository {
   }
 
   /**
-   * Buscar o crear cliente por teléfono (upsert)
+   * Buscar o crear cliente por teléfono.
+   *
+   * No modifica a un cliente existente: el agendamiento es público y cualquiera
+   * puede escribir el teléfono de otra persona.
    */
   async buscarOCrearCliente(data: ClienteData, tx: Prisma.TransactionClient) {
     return await tx.cliente.upsert({
       where: { telefono: data.telefono },
-      update: {
-        nombre: data.nombre,
-        email: data.email || undefined,
-      },
+      update: {},
       create: {
         nombre: data.nombre,
         telefono: data.telefono,
