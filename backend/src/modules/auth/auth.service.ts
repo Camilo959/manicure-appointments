@@ -6,10 +6,12 @@
 
 import bcrypt from 'bcryptjs';
 import { authRepository } from './auth.repository';
-import { generateToken } from '../../utils/token.utils';
+import { generateToken, type DecodedToken } from '../../utils/token.utils';
+import type { AuthUser } from '../../types/express';
 import { LoginInput } from './auth.validation';
 import {
     CredencialesInvalidasError,
+    SesionCerradaError,
     UsuarioInactivoError,
     UsuarioNoEncontradoError,
 } from './auth.errors';
@@ -59,6 +61,7 @@ export class AuthService {
         const token = generateToken({
             userId: user.id,
             rol: user.rol,
+            versionSesion: user.versionSesion,
         });
 
         // 4. Retornar información del usuario y token
@@ -71,6 +74,38 @@ export class AuthService {
             },
             token,
         };
+    }
+
+    /**
+     * Comprobar que la sesión de un token sigue vigente.
+     *
+     * Deja de estarlo con logout, al desactivar al usuario o al cambiar su
+     * contraseña. El rol se toma de la base: el del token puede haber cambiado.
+     */
+    async validarSesion(token: DecodedToken): Promise<AuthUser> {
+        // Tokens emitidos antes de que existiera el cierre de sesión
+        if (!token.jti) {
+            throw new SesionCerradaError();
+        }
+
+        const { usuario, cerrada } = await authRepository.buscarSesion(token.userId, token.jti);
+
+        if (!usuario?.activo || cerrada || usuario.versionSesion !== token.versionSesion) {
+            throw new SesionCerradaError();
+        }
+
+        return {
+            userId: token.userId,
+            rol: usuario.rol,
+            sesion: { id: token.jti, expiraEn: new Date(token.exp * 1000) },
+        };
+    }
+
+    /**
+     * Cerrar solo la sesión del token usado; las de otros dispositivos siguen activas
+     */
+    async cerrarSesion({ sesion }: AuthUser): Promise<void> {
+        await authRepository.cerrarSesion(sesion.id, sesion.expiraEn);
     }
 
     /**

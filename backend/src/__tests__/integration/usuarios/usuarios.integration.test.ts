@@ -1,13 +1,13 @@
 import request from 'supertest';
 import app from '../../../app';
 import prisma from '../../../config/prisma';
-import { generateToken } from '../../../utils/token.utils';
+import { tokenDe } from '../../setup/test-helpers';
 
 describe('Usuarios Integration Tests', () => {
   it('should create an ADMIN user with admin token', async () => {
     const unique = Date.now();
     const email = `admin.staff.${unique}@example.com`;
-    const adminToken = generateToken({ userId: `seed-admin-${unique}`, rol: 'ADMIN' });
+    const adminToken = await tokenDe('ADMIN');
 
     const response = await request(app)
       .post('/api/usuarios')
@@ -50,7 +50,7 @@ describe('Usuarios Integration Tests', () => {
   it('should create TRABAJADORA user and profile with admin token', async () => {
     const unique = Date.now();
     const email = `trabajadora.staff.${unique}@example.com`;
-    const adminToken = generateToken({ userId: `seed-admin-${unique}`, rol: 'ADMIN' });
+    const adminToken = await tokenDe('ADMIN');
 
     const response = await request(app)
       .post('/api/usuarios')
@@ -88,7 +88,7 @@ describe('Usuarios Integration Tests', () => {
 
   it('should forbid creating staff user with TRABAJADORA token', async () => {
     const unique = Date.now();
-    const workerToken = generateToken({ userId: `seed-worker-${unique}`, rol: 'TRABAJADORA' });
+    const workerToken = await tokenDe('TRABAJADORA');
 
     const response = await request(app)
       .post('/api/usuarios')

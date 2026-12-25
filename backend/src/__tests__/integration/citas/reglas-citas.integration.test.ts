@@ -126,8 +126,8 @@ describe('Reglas de citas', () => {
       const { id } = (await agendar().expect(201)).body.data;
 
       await accion(id, nombre).expect(401);
-      await accion(id, nombre, tokenDe('CLIENTE')).expect(403);
-      await accion(id, nombre, tokenDe('TRABAJADORA')).expect(200);
+      await accion(id, nombre, await tokenDe('CLIENTE')).expect(403);
+      await accion(id, nombre, await tokenDe('TRABAJADORA')).expect(200);
     });
 
     it('el cliente cancela con su enlace, sin login', async () => {

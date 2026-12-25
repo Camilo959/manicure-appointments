@@ -1,7 +1,7 @@
 import request from 'supertest';
 import app from '../../../app';
 import prisma from '../../../config/prisma';
-import { generateToken } from '../../../utils/token.utils';
+import { tokenDe, tokenPara } from '../../setup/test-helpers';
 
 describe('Clientes Integration Tests', () => {
   it('should register cliente account and link existing cliente by telefono', async () => {
@@ -77,7 +77,7 @@ describe('Clientes Integration Tests', () => {
       },
     });
 
-    const token = generateToken({ userId: user.id, rol: 'CLIENTE' });
+    const token = tokenPara(user);
 
     const response = await request(app)
       .get('/api/clientes/me')
@@ -195,7 +195,7 @@ describe('Clientes Integration Tests', () => {
       },
     });
 
-    const token = generateToken({ userId: clienteUser.id, rol: 'CLIENTE' });
+    const token = tokenPara(clienteUser);
 
     const response = await request(app)
       .get('/api/clientes/me/citas')
@@ -216,7 +216,7 @@ describe('Clientes Integration Tests', () => {
   });
 
   it('should forbid staff token on cliente endpoints', async () => {
-    const adminToken = generateToken({ userId: `seed-admin-${Date.now()}`, rol: 'ADMIN' });
+    const adminToken = await tokenDe('ADMIN');
 
     const response = await request(app)
       .get('/api/clientes/me')

@@ -5,7 +5,7 @@
 El módulo de autenticación proporciona endpoints para:
 - **Login**: Obtener un token JWT con credenciales
 - **Me**: Obtener información del usuario autenticado
-- **Logout**: Cerrar sesión (opcional con JWT stateless)
+- **Logout**: Cerrar la sesión del dispositivo
 
 > Nota: La gestión de personal (ADMIN y TRABAJADORA) se realiza por `POST /api/usuarios`.
 > `POST /api/trabajadoras` se mantiene por compatibilidad para alta directa de trabajadoras.
@@ -281,7 +281,7 @@ curl -X POST http://localhost:3000/api/auth/logout \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-**Nota importante**: Con JWT stateless, el logout se maneja principalmente en el cliente eliminando el token. El token seguirá siendo técnicamente válido hasta su expiración, pero el cliente no lo usará más.
+**Nota importante**: el token usado deja de servir de inmediato (`401 SESSION_REVOKED`). El cliente también debe borrarlo. Las sesiones de otros dispositivos no se cierran.
 
 ---
 
@@ -550,7 +550,7 @@ axios.interceptors.response.use(
 // En el cliente
 async function logout() {
   try {
-    // 1. Llamar al endpoint de logout (opcional)
+    // 1. Invalidar el token en el servidor
     await fetch('/api/auth/logout', {
       method: 'POST',
       headers: {

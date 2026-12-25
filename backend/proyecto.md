@@ -28,6 +28,7 @@ Toda la interfaz del backend (mensajes de error, validaciones, formatos de fecha
 - La creación de personal se centralizó en el módulo `usuarios` (`POST /api/usuarios`, solo ADMIN).
 - La creación de cuentas de cliente se centralizó en el módulo `clientes` (`POST /api/clientes/register`, público).
 - Login con email/password → JWT con expiración configurable (por defecto 7 días).
+- **Cierre de sesión**: `logout` invalida solo el token usado. Desactivar a una trabajadora o cambiarle la contraseña cierra todas sus sesiones. Un token cerrado responde `401 SESSION_REVOKED`.
 - Middleware de autenticación (`authenticate`) y autorización por roles (`requireAdmin`, `requireStaff`, `requireCliente`).
 - Contraseñas hasheadas con bcrypt (salt rounds configurables).
 - Requisitos de contraseña: mínimo 8 caracteres, mayúscula, minúscula y dígito.
@@ -216,7 +217,7 @@ backend/
 | `GET`    | `/health`                         | Público      | Health check                         |
 | `POST`   | `/api/auth/login`                 | Público      | Iniciar sesión                       |
 | `GET`    | `/api/auth/me`                    | Autenticado  | Obtener usuario actual               |
-| `POST`   | `/api/auth/logout`                | Autenticado  | Cerrar sesión                        |
+| `POST`   | `/api/auth/logout`                | Autenticado  | Cerrar la sesión del dispositivo     |
 | `POST`   | `/api/usuarios`                   | ADMIN        | Crear usuario de staff (ADMIN/TRABAJADORA) |
 | `POST`   | `/api/clientes/register`          | Público      | Crear cuenta de cliente (rol CLIENTE) |
 | `GET`    | `/api/clientes/me`                | CLIENTE      | Obtener perfil del cliente autenticado |
@@ -272,7 +273,6 @@ backend/
 - [ ] **Frontend**: la carpeta `frontend/` está vacía – implementar interfaz de usuario (formulario de agendamiento público, panel de administración).
 
 ### Media Prioridad
-- [ ] **Revocación de tokens**: implementar blacklist de JWT para invalidar tokens antes de su expiración (logout real).
 - [ ] **Ampliar cobertura de tests**: agregar tests unitarios para módulos de servicios y trabajadoras, y más tests de integración.
 - [ ] **Convergencia de onboarding**: evaluar retiro progresivo de `POST /api/trabajadoras` como ruta de compatibilidad y centralizar alta de staff en `POST /api/usuarios`.
 - [ ] **Gestión administrativa de clientes**: evaluar CRUD interno de clientes para staff (búsqueda, edición y auditoría), separado del flujo self-service de cliente.

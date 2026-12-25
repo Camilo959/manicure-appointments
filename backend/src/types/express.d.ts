@@ -6,14 +6,15 @@
  */
 
 import { Request } from 'express';
-import { JwtPayload } from '../utils/token.utils';
 
 /**
  * Usuario autenticado incluido en el request
  */
-export interface AuthUser extends JwtPayload {
+export interface AuthUser {
     userId: string;
     rol: 'ADMIN' | 'TRABAJADORA' | 'CLIENTE';
+    /** Sesión del token usado en la petición */
+    sesion: { id: string; expiraEn: Date };
 }
 
 /**

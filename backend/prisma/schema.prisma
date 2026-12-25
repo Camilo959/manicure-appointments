@@ -47,6 +47,8 @@ model User {
   password  String
   rol       Rol
   activo    Boolean  @default(true)
+  /// Al aumentar, todos los tokens emitidos antes dejan de servir
+  versionSesion Int  @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -55,6 +57,14 @@ model User {
   // Relación 1-1 con Cliente (solo si rol = CLIENTE)
   cliente     Cliente?
 
+}
+
+/// Token cerrado con logout. Se puede borrar cuando el token habría vencido.
+model SesionCerrada {
+  id       String   @id @db.Uuid // jti del token
+  expiraEn DateTime
+
+  @@index([expiraEn])
 }
 
 /// Trabajadora que puede atender citas

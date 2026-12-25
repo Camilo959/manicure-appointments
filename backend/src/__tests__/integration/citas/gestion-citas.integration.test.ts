@@ -18,9 +18,10 @@ describe('Gestión de citas por el personal', () => {
   let trabajadoraId: string;
   let clienteId: string;
   let secuencia = 0;
-  const token = tokenDe('TRABAJADORA');
+  let token: string;
 
   beforeEach(async () => {
+    token = await tokenDe('TRABAJADORA');
     trabajadoraId = (await crearTrabajadora()).id;
     clienteId = (
       await prisma.cliente.create({
@@ -67,7 +68,7 @@ describe('Gestión de citas por el personal', () => {
       await request(app)[metodo](ruta).expect(401);
       await request(app)
         [metodo](ruta)
-        .set('Authorization', `Bearer ${tokenDe('CLIENTE')}`)
+        .set('Authorization', `Bearer ${await tokenDe('CLIENTE')}`)
         .expect(403);
     }
   });
@@ -215,7 +216,7 @@ describe('Gestión de citas por el personal', () => {
 
     await request(app)
       .patch(`/api/servicios/${servicio.id}/estado`)
-      .set('Authorization', `Bearer ${tokenDe('ADMIN')}`)
+      .set('Authorization', `Bearer ${await tokenDe('ADMIN')}`)
       .send({ activo: false })
       .expect(409);
   });

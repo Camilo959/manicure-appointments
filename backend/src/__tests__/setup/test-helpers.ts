@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { Rol, User } from '../../../generated/prisma/client';
 import prisma from '../../config/prisma';
 import { generateToken } from '../../utils/token.utils';
 
@@ -9,7 +10,7 @@ export async function resetDatabase() {
   await prisma.$executeRaw`
     TRUNCATE TABLE
       "CitaServicio", "Cita", "Trabajadora", "Servicio", "Cliente",
-      "User", "DiaBloqueado", "ConfiguracionHoraria"
+      "User", "SesionCerrada", "DiaBloqueado", "ConfiguracionHoraria"
     CASCADE
   `;
 
@@ -50,6 +51,16 @@ export function crearTrabajadora({ activa = true } = {}) {
   });
 }
 
-export function tokenDe(rol: 'ADMIN' | 'TRABAJADORA' | 'CLIENTE') {
-  return generateToken({ userId: randomUUID(), rol });
+type UsuarioConSesion = Pick<User, 'id' | 'rol' | 'versionSesion'>;
+
+export function tokenPara({ id, rol, versionSesion }: UsuarioConSesion) {
+  return generateToken({ userId: id, rol, versionSesion });
+}
+
+/** Crea un usuario con ese rol y devuelve su token */
+export async function tokenDe(rol: Rol) {
+  const usuario = await prisma.user.create({
+    data: { nombre: rol, email: `${randomUUID()}@example.com`, password: 'hash', rol },
+  });
+  return tokenPara(usuario);
 }

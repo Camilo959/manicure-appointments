@@ -32,3 +32,9 @@ export class UsuarioInactivoError extends AuthError {
     super('Usuario inactivo', 403, 'USER_INACTIVE');
   }
 }
+
+export class SesionCerradaError extends AuthError {
+  constructor() {
+    super('La sesión ya no es válida. Inicia sesión de nuevo.', 401, 'SESSION_REVOKED');
+  }
+}

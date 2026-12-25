@@ -172,7 +172,10 @@ export class TrabajadoraRepository {
           where: { id: trabajadora.userId },
           data: {
             ...(email && { email }),
-            ...(hashedPassword && { password: hashedPassword }),
+            ...(hashedPassword && {
+              password: hashedPassword,
+              versionSesion: { increment: 1 },
+            }),
             ...(nombre && { nombre }),
           },
         });
@@ -228,7 +231,11 @@ export class TrabajadoraRepository {
       // 2. Actualizar usuario
       await tx.user.update({
         where: { id: trabajadora.userId },
-        data: { activo: activa },
+        data: {
+          activo: activa,
+          // Sin esto, sus tokens anteriores volverían a servir al reactivarla
+          ...(!activa && { versionSesion: { increment: 1 } }),
+        },
       });
 
       // 3. Actualizar trabajadora
