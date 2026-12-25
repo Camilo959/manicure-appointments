@@ -47,7 +47,7 @@ Toda la interfaz del backend (mensajes de error, validaciones, formatos de fecha
   - Devuelve: datos de la cita con número de confirmación (`YYYYMMDD-XXXX`) y token de cancelación.
   - Si el teléfono ya existe, la cita se asocia a ese cliente sin modificar ni mostrar sus datos. Los emails van a la dirección guardada.
 - **Confirmar y cancelar por id**: solo personal (ADMIN o cualquier TRABAJADORA). El cliente cancela con el enlace de su email, con 24 horas de anticipación.
-- **Consulta** (`GET /api/citas`, personal): filtros `desde`, `hasta` (ambos incluidos), `estado`, `trabajadoraId`, `pagina` y `limite` (20 por defecto, máximo 100).
+- **Consulta** (`GET /api/citas`, personal): filtros `desde`, `hasta` (ambos incluidos), `estado`, `trabajadoraId`, `pagina` y `limite`.
 - **Reprogramar**: aplica las mismas validaciones que agendar, conserva duración y precio, deja la cita en `REPROGRAMADA` (se puede volver a confirmar) y avisa al cliente por email.
 - **Completar / no asistió**: solo cuando la cita ya comenzó.
 - **Zona horaria**: fechas y horas se interpretan en `ConfiguracionHoraria.zonaHoraria`; la API devuelve instantes en UTC.
@@ -56,8 +56,14 @@ Toda la interfaz del backend (mensajes de error, validaciones, formatos de fecha
 - **Estados de cita**: `PENDIENTE`, `CONFIRMADA`, `CANCELADA`, `REPROGRAMADA`, `COMPLETADA`, `NO_ASISTIO`.
 - **Disponibilidad** (`GET /api/disponibilidad`): consulta de slots disponibles usando la misma configuración horaria persistida que agendamiento (ventana, intervalo y máximo de anticipación).
 
+### Estadísticas (Módulo `estadisticas`)
+- `GET /api/estadisticas?desde=2026-03-01&hasta=2026-03-31`, solo ADMIN. Ambas fechas incluidas, en la zona del negocio; sin fechas usa el mes actual. Máximo 366 días.
+- **Ingresos reales**: citas `COMPLETADA`. **Ingresos esperados**, aparte: citas pendientes, confirmadas y reprogramadas.
+- **Tasa de inasistencia**: `NO_ASISTIO` sobre las citas ya cerradas (completadas y no asistidas), de 0 a 1.
+- Los desgloses por día, trabajadora y servicio (los 5 más pedidos) no cuentan las canceladas, y sus ingresos son solo los reales. Los días sin citas no aparecen.
+
 ### Días Bloqueados (Módulo `dias-bloqueados`)
-- El ADMIN bloquea y desbloquea días; el personal los consulta.
+- El ADMIN bloquea y desbloquea días; el personal los consulta (`desde` omite los anteriores a esa fecha).
 - Bloquear un día no cancela sus citas: la respuesta incluye `citasActivas` para reprogramarlas o cancelarlas.
 
 ### Límite de Peticiones
@@ -193,6 +199,7 @@ backend/
 │   │   ├── auth/                 # Autenticación (login / me / logout)
 │   │   ├── citas/                # Agendamiento y disponibilidad
 │   │   ├── dias-bloqueados/      # Días sin atención
+│   │   ├── estadisticas/         # Citas e ingresos por periodo
 │   │   ├── recordatorios/        # Aviso 24 horas antes de la cita
 │   │   ├── servicios/            # CRUD de servicios
 │   │   ├── usuarios/             # Gestión de personal (ADMIN/TRABAJADORA)
@@ -215,6 +222,8 @@ backend/
 
 ### Endpoints de la API
 
+> Todos los listados aceptan `pagina` (1 por defecto) y `limite` (20 por defecto, máximo 100), y responden además `total`, `pagina` y `limite`.
+
 | Método   | Ruta                              | Acceso       | Descripción                          |
 |----------|-----------------------------------|--------------|--------------------------------------|
 | `GET`    | `/health`                         | Público      | Health check                         |
@@ -225,6 +234,10 @@ backend/
 | `POST`   | `/api/clientes/register`          | Público      | Crear cuenta de cliente (rol CLIENTE) |
 | `GET`    | `/api/clientes/me`                | CLIENTE      | Obtener perfil del cliente autenticado |
 | `GET`    | `/api/clientes/me/citas`          | CLIENTE      | Consultar historial de citas propio |
+| `GET`    | `/api/clientes`                   | Staff        | Listar y buscar clientes (`q`)       |
+| `GET`    | `/api/clientes/:id`               | Staff        | Obtener cliente                      |
+| `GET`    | `/api/clientes/:id/citas`         | Staff        | Historial de citas de un cliente     |
+| `PATCH`  | `/api/clientes/:id`               | Staff        | Corregir nombre, teléfono o email    |
 | `POST`   | `/api/citas`                      | Público      | Agendar cita                         |
 | `GET`    | `/api/citas`                      | Staff        | Listar citas con filtros y paginación |
 | `GET`    | `/api/citas/:id`                  | Staff        | Obtener cita                         |
@@ -234,6 +247,7 @@ backend/
 | `GET`    | `/api/dias-bloqueados`            | Staff        | Listar días bloqueados               |
 | `POST`   | `/api/dias-bloqueados`            | ADMIN        | Bloquear un día                      |
 | `DELETE` | `/api/dias-bloqueados/:id`        | ADMIN        | Desbloquear un día                   |
+| `GET`    | `/api/estadisticas`               | ADMIN        | Citas e ingresos de un periodo       |
 | `PATCH`  | `/api/citas/:id/confirmar`        | Staff        | Confirmar cita                       |
 | `PATCH`  | `/api/citas/:id/cancelar`         | Staff        | Cancelar cita por id                 |
 | `PATCH`  | `/api/citas/cancelar/:token`      | Público      | Cancelar cita por token              |
@@ -276,14 +290,10 @@ backend/
 - [ ] **Frontend**: la carpeta `frontend/` está vacía – implementar interfaz de usuario (formulario de agendamiento público, panel de administración).
 
 ### Media Prioridad
-- [ ] **Ampliar cobertura de tests**: agregar tests unitarios para módulos de servicios y trabajadoras, y más tests de integración.
+- [ ] **Unificar el formato de los teléfonos**: `3001234567` y `+573001234567` se guardan como clientes distintos. Hay que elegir un formato y decidir cómo unir los duplicados que ya existan.
 - [ ] **Convergencia de onboarding**: evaluar retiro progresivo de `POST /api/trabajadoras` como ruta de compatibilidad y centralizar alta de staff en `POST /api/usuarios`.
-- [ ] **Gestión administrativa de clientes**: evaluar CRUD interno de clientes para staff (búsqueda, edición y auditoría), separado del flujo self-service de cliente.
 
 ### Baja Prioridad
-- [ ] **Paginación**: agregar paginación a listados de servicios, trabajadoras y clientes.
-- [ ] **Historial de citas por cliente**: endpoint para consultar citas pasadas de un cliente por teléfono o número de confirmación.
-- [ ] **Dashboard de estadísticas**: métricas para la administradora (citas por día/semana, ingresos, trabajadoras con más citas, etc.).
 - [ ] **Logging estructurado**: integrar un logger (Winston/Pino) para registros de producción.
 - [ ] **Despliegue automático**: la integración continua (tipos y tests) ya corre en GitHub Actions; falta el despliegue.
 - [ ] **Documentación de API**: generar documentación interactiva con Swagger/OpenAPI.

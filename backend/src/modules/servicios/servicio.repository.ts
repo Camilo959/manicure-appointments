@@ -1,5 +1,7 @@
 import prisma from '../../config/prisma';
+import type { Prisma } from '../../../generated/prisma/client';
 import { ESTADOS_OCUPADOS } from '../../types/disponibilidad.types';
+import { aSkipTake, type Paginacion } from '../../utils/paginacion.utils';
 import type { CrearServicioInput, ActualizarServicioInput } from './servicio.validation';
 
 /**
@@ -44,28 +46,19 @@ export class ServicioRepository {
   }
 
   /**
-   * Listar todos los servicios
+   * Listar servicios por nombre, con el total para paginar
    */
-  async listarTodos() {
-    return await prisma.servicio.findMany({
-      orderBy: {
-        nombre: 'asc',
-      },
-    });
-  }
+  async listar(where: Prisma.ServicioWhereInput, paginacion: Paginacion) {
+    const [servicios, total] = await prisma.$transaction([
+      prisma.servicio.findMany({
+        where,
+        orderBy: [{ nombre: 'asc' }, { id: 'asc' }],
+        ...aSkipTake(paginacion),
+      }),
+      prisma.servicio.count({ where }),
+    ]);
 
-  /**
-   * Listar solo servicios activos
-   */
-  async listarActivos() {
-    return await prisma.servicio.findMany({
-      where: {
-        activo: true,
-      },
-      orderBy: {
-        nombre: 'asc',
-      },
-    });
+    return { servicios, total };
   }
 
   /**

@@ -1,7 +1,8 @@
 import bcrypt from 'bcryptjs';
 import { TrabajadoraRepository } from './trabajadora.repository';
 import type { CrearTrabajadoraInput, ActualizarTrabajadoraInput } from './trabajadora.validation';
-import { Rol } from '../../../generated/prisma/client';
+import { Rol, type Trabajadora, type User } from '../../../generated/prisma/client';
+import type { Paginacion } from '../../utils/paginacion.utils';
 import {
   TrabajadoraNotFoundError,
   TrabajadoraEmailDuplicateError,
@@ -51,44 +52,50 @@ export class TrabajadoraService {
   }
 
   /**
-   * Listar trabajadoras según el rol del usuario (sin rol: visitante anónimo)
+   * Listar trabajadoras según el rol del usuario (sin rol: visitante anónimo).
+   * El admin ve todas y sus citas activas; los demás, solo las activas.
    */
-  async listar(rol?: Rol) {
-    if (rol !== Rol.ADMIN && rol !== Rol.TRABAJADORA) {
-      const activas = await this.repository.listarActivas();
+  async listar(rol: Rol | undefined, paginacion: Paginacion) {
+    const message = 'Trabajadoras obtenidas exitosamente';
+
+    if (rol === Rol.ADMIN) {
+      const { trabajadoras, total } = await this.repository.listarTodas(paginacion);
 
       return {
-        message: 'Trabajadoras obtenidas exitosamente',
-        trabajadoras: activas.map(({ id, nombre }) => ({ id, nombre })),
-        total: activas.length,
+        message,
+        trabajadoras: trabajadoras.map((trabajadora) => ({
+          ...this.formatearParaPersonal(trabajadora),
+          citasActivas: trabajadora._count.citas,
+        })),
+        total,
+        ...paginacion,
       };
     }
 
-    let trabajadoras;
-
-    if (rol === Rol.ADMIN) {
-      // Admin ve todas las trabajadoras con conteo de citas
-      trabajadoras = await this.repository.listarTodas();
-    } else {
-      // Trabajadora solo ve trabajadoras activas (sin conteo)
-      trabajadoras = await this.repository.listarActivas();
-    }
+    const { trabajadoras, total } = await this.repository.listarActivas(paginacion);
 
     return {
-      message: 'Trabajadoras obtenidas exitosamente',
-      trabajadoras: trabajadoras.map((t) => ({
-        id: t.id,
-        nombre: t.nombre,
-        activa: t.activa,
-        email: t.user.email,
-        userId: t.user.id,
-        createdAt: t.createdAt,
-        // Solo incluir conteo si existe (admin)
-        ...('_count' in t && {
-          citasActivas: (t._count as { citas?: number })?.citas || 0,
-        }),
-      })),
-      total: trabajadoras.length,
+      message,
+      trabajadoras: trabajadoras.map((trabajadora) =>
+        rol === Rol.TRABAJADORA
+          ? this.formatearParaPersonal(trabajadora)
+          : { id: trabajadora.id, nombre: trabajadora.nombre }
+      ),
+      total,
+      ...paginacion,
+    };
+  }
+
+  private formatearParaPersonal(
+    trabajadora: Trabajadora & { user: Pick<User, 'id' | 'email'> }
+  ) {
+    return {
+      id: trabajadora.id,
+      nombre: trabajadora.nombre,
+      activa: trabajadora.activa,
+      email: trabajadora.user.email,
+      userId: trabajadora.user.id,
+      createdAt: trabajadora.createdAt,
     };
   }
 

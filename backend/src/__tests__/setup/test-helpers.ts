@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Rol, User } from '../../../generated/prisma/client';
+import type { EstadoCita, Rol, User } from '../../../generated/prisma/client';
 import prisma from '../../config/prisma';
 import { generateToken } from '../../utils/token.utils';
 
@@ -47,6 +47,44 @@ export function crearTrabajadora({ activa = true } = {}) {
           activo: activa,
         },
       },
+    },
+  });
+}
+
+let secuencia = 0;
+
+/** Crea una cita con un cliente nuevo. Lo que no se indique toma un valor por defecto. */
+export async function crearCita(
+  datos: {
+    enHoras?: number;
+    fechaInicio?: Date;
+    estado?: EstadoCita;
+    precio?: number;
+    email?: string | null;
+    clienteId?: string;
+    trabajadoraId?: string;
+    servicioId?: string;
+  } = {}
+) {
+  const numero = ++secuencia;
+  const { enHoras = 48, estado = 'PENDIENTE', precio = 30000, email = null } = datos;
+  const fechaInicio = datos.fechaInicio ?? new Date(Date.now() + enHoras * 3_600_000);
+  const trabajadoraId = datos.trabajadoraId ?? (await crearTrabajadora()).id;
+  const servicioId = datos.servicioId ?? (await crearServicio()).id;
+
+  return prisma.cita.create({
+    data: {
+      fechaInicio,
+      fechaFin: new Date(fechaInicio.getTime() + 3_600_000),
+      estado,
+      duracionTotal: 60,
+      precioTotal: precio,
+      numeroConfirmacion: `TEST-${numero}`,
+      trabajadora: { connect: { id: trabajadoraId } },
+      cliente: datos.clienteId
+        ? { connect: { id: datos.clienteId } }
+        : { create: { nombre: 'Laura', telefono: String(3_000_000_000 + numero), email } },
+      citaServicios: { create: { servicioId, precioUnitario: precio } },
     },
   });
 }

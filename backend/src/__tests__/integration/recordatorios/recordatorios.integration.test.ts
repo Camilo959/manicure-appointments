@@ -5,7 +5,12 @@ import prisma from '../../../config/prisma';
 import { RecordatorioRepository } from '../../../modules/recordatorios/recordatorio.repository';
 import { RecordatorioService } from '../../../modules/recordatorios/recordatorio.service';
 import { fechaEnZona, formatearEnZona } from '../../../utils/fecha.utils';
-import { crearServicio, crearTrabajadora, tokenDe } from '../../setup/test-helpers';
+import {
+  crearCita as crearCitaDePrueba,
+  crearServicio,
+  crearTrabajadora,
+  tokenDe,
+} from '../../setup/test-helpers';
 
 const HORA = 60 * 60 * 1000;
 const ZONA = 'America/Bogota';
@@ -17,7 +22,6 @@ describe('Recordatorios', () => {
   };
   const service = new RecordatorioService(new RecordatorioRepository(), notificaciones);
   let trabajadoraId: string;
-  let secuencia = 0;
 
   beforeEach(async () => {
     jest.resetAllMocks();
@@ -26,26 +30,10 @@ describe('Recordatorios', () => {
     trabajadoraId = (await crearTrabajadora()).id;
   });
 
-  const crearCita = async (
+  const crearCita = (
     enHoras: number,
-    { estado = 'PENDIENTE' as EstadoCita, email = 'laura@example.com' as string | null } = {}
-  ) => {
-    const fechaInicio = new Date(Date.now() + enHoras * HORA);
-    const servicio = await crearServicio();
-    return prisma.cita.create({
-      data: {
-        fechaInicio,
-        fechaFin: new Date(fechaInicio.getTime() + HORA),
-        estado,
-        duracionTotal: 60,
-        precioTotal: 30000,
-        numeroConfirmacion: `REC-${++secuencia}`,
-        trabajadora: { connect: { id: trabajadoraId } },
-        cliente: { create: { nombre: 'Laura', telefono: `30000000${secuencia}`, email } },
-        citaServicios: { create: { servicioId: servicio.id, precioUnitario: 30000 } },
-      },
-    });
-  };
+    { estado, email = 'laura@example.com' }: { estado?: EstadoCita; email?: string | null } = {}
+  ) => crearCitaDePrueba({ enHoras, estado, email, trabajadoraId });
 
   const avisadas = () =>
     notificaciones.enviarCitaRecordatorio.mock.calls.map(([datos]) => datos.numeroConfirmacion);

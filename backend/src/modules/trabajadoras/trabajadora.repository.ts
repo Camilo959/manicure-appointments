@@ -1,4 +1,6 @@
 import prisma from '../../config/prisma';
+import { ESTADOS_OCUPADOS } from '../../types/disponibilidad.types';
+import { aSkipTake, type Paginacion } from '../../utils/paginacion.utils';
 import type { CrearTrabajadoraInput, ActualizarTrabajadoraInput } from './trabajadora.validation';
 import { TrabajadoraNotFoundError } from './trabajadora.errors';
 
@@ -94,57 +96,40 @@ export class TrabajadoraRepository {
   }
 
   /**
-   * Listar todas las trabajadoras
+   * Listar todas las trabajadoras, con su cantidad de citas activas
    */
-  async listarTodas() {
-    return await prisma.trabajadora.findMany({
-      include: {
-        user: {
-          select: {
-            id: true,
-            email: true,
-            activo: true,
-          },
+  async listarTodas(paginacion: Paginacion) {
+    const [trabajadoras, total] = await prisma.$transaction([
+      prisma.trabajadora.findMany({
+        include: {
+          user: { select: { id: true, email: true, activo: true } },
+          _count: { select: { citas: { where: { estado: { in: ESTADOS_OCUPADOS } } } } },
         },
-        _count: {
-          select: {
-            citas: {
-              where: {
-                estado: {
-                  in: ['PENDIENTE', 'CONFIRMADA', 'REPROGRAMADA'],
-                },
-              },
-            },
-          },
-        },
-      },
-      orderBy: {
-        nombre: 'asc',
-      },
-    });
+        orderBy: [{ nombre: 'asc' }, { id: 'asc' }],
+        ...aSkipTake(paginacion),
+      }),
+      prisma.trabajadora.count(),
+    ]);
+
+    return { trabajadoras, total };
   }
 
   /**
    * Listar solo trabajadoras activas
    */
-  async listarActivas() {
-    return await prisma.trabajadora.findMany({
-      where: {
-        activa: true,
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            email: true,
-            activo: true,
-          },
-        },
-      },
-      orderBy: {
-        nombre: 'asc',
-      },
-    });
+  async listarActivas(paginacion: Paginacion) {
+    const where = { activa: true };
+    const [trabajadoras, total] = await prisma.$transaction([
+      prisma.trabajadora.findMany({
+        where,
+        include: { user: { select: { id: true, email: true, activo: true } } },
+        orderBy: [{ nombre: 'asc' }, { id: 'asc' }],
+        ...aSkipTake(paginacion),
+      }),
+      prisma.trabajadora.count({ where }),
+    ]);
+
+    return { trabajadoras, total };
   }
 
   /**

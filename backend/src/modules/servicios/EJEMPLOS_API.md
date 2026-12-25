@@ -88,7 +88,7 @@ curl -X POST http://localhost:3000/api/servicios \
 ### 2. Listar servicios
 
 ```bash
-GET /api/servicios
+GET /api/servicios?pagina=1&limite=20
 ```
 
 **Sin parámetros**
@@ -126,7 +126,9 @@ GET /api/servicios
       "createdAt": "2026-02-12T14:20:00.000Z"
     }
   ],
-  "total": 3
+  "total": 3,
+  "pagina": 1,
+  "limite": 20
 }
 ```
 
@@ -155,7 +157,9 @@ GET /api/servicios
       "createdAt": "2026-02-13T11:00:00.000Z"
     }
   ],
-  "total": 2
+  "total": 2,
+  "pagina": 1,
+  "limite": 20
 }
 ```
 

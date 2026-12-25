@@ -80,7 +80,7 @@ curl -X POST http://localhost:3000/api/trabajadoras \
 ### 2. Listar trabajadoras
 
 ```bash
-GET /api/trabajadoras
+GET /api/trabajadoras?pagina=1&limite=20
 ```
 
 **Sin parámetros**
@@ -111,7 +111,9 @@ GET /api/trabajadoras
       "createdAt": "2026-02-10T14:20:00.000Z"
     }
   ],
-  "total": 2
+  "total": 2,
+  "pagina": 1,
+  "limite": 20
 }
 ```
 
@@ -131,7 +133,9 @@ GET /api/trabajadoras
       "createdAt": "2026-02-11T10:30:00.000Z"
     }
   ],
-  "total": 1
+  "total": 1,
+  "pagina": 1,
+  "limite": 20
 }
 ```
 

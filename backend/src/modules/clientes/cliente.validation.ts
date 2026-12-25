@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paginacionSchema } from '../../utils/paginacion.utils';
 
 const TELEFONO_REGEX = /^(\+?57)?3\d{9}$/;
 
@@ -47,4 +48,29 @@ export const registrarClienteSchema = z.object({
   }),
 });
 
+const idValidation = z.object({ id: z.string().uuid('ID de cliente inválido') });
+
+/** `q` busca en el nombre, el teléfono y el email */
+export const listarClientesSchema = paginacionSchema.extend({
+  q: z.string().trim().max(100).optional(),
+});
+
+export const obtenerClienteSchema = z.object({ params: idValidation });
+
+export const actualizarClienteSchema = z.object({
+  params: idValidation,
+  body: z
+    .object({
+      nombre: nombreValidation.optional(),
+      telefono: telefonoValidation.optional(),
+      email: emailValidation.nullable().optional(),
+    })
+    .refine(
+      (data) => Object.keys(data).length > 0,
+      'Debe proporcionar al menos un campo para actualizar'
+    ),
+});
+
+export type ListarClientesInput = z.infer<typeof listarClientesSchema>;
+export type ActualizarClienteInput = z.infer<typeof actualizarClienteSchema>['body'];
 export type RegistrarClienteInput = z.infer<typeof registrarClienteSchema>['body'];

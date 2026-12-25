@@ -1,0 +1,11 @@
+@baseUrl = http://localhost:3000
+
+# Requiere adminToken (02_auth.http)
+
+### Estadisticas del mes actual (ADMIN)
+GET {{baseUrl}}/api/estadisticas
+Authorization: Bearer {{adminToken}}
+
+### Estadisticas de un periodo (ADMIN)
+GET {{baseUrl}}/api/estadisticas?desde=2026-03-01&hasta=2026-03-31
+Authorization: Bearer {{adminToken}}

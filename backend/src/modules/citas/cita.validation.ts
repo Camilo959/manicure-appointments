@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { EstadoCita } from '../../../generated/prisma/enums';
+import { paginacionSchema } from '../../utils/paginacion.utils';
 
 /**
  * Regex para validar teléfono colombiano móvil (ejemplo)
@@ -114,13 +115,11 @@ export const reprogramarCitaSchema = z.object({
 /**
  * Filtros del listado. `desde` y `hasta` son fechas del negocio, ambas incluidas.
  */
-export const listarCitasSchema = z.object({
+export const listarCitasSchema = paginacionSchema.extend({
   desde: fechaValidation.optional(),
   hasta: fechaValidation.optional(),
   estado: z.enum(EstadoCita, 'Estado de cita inválido').optional(),
   trabajadoraId: z.string().uuid('ID de trabajadora inválido').optional(),
-  pagina: z.coerce.number().int().min(1).default(1),
-  limite: z.coerce.number().int().min(1).max(100).default(20),
 });
 
 /**

@@ -1,5 +1,6 @@
 import prisma from '../../config/prisma';
 import { fechaParaColumnaDate } from '../../utils/fecha.utils';
+import { aSkipTake, type Paginacion } from '../../utils/paginacion.utils';
 import { requiereRecordatorio } from './cita.utils';
 import type { Prisma } from '../../../generated/prisma/client';
 import {
@@ -24,7 +25,6 @@ const citaConRelacionesInclude = {
           id: true,
           nombre: true,
           duracionMinutos: true,
-          precio: true,
         },
       },
     },
@@ -150,14 +150,13 @@ export class CitaRepository {
     });
   }
 
-  async listarCitas(where: Prisma.CitaWhereInput, pagina: number, limite: number) {
+  async listarCitas(where: Prisma.CitaWhereInput, paginacion: Paginacion) {
     const [citas, total] = await prisma.$transaction([
       prisma.cita.findMany({
         where,
         include: citaConRelacionesInclude,
         orderBy: [{ fechaInicio: 'asc' }, { id: 'asc' }],
-        skip: (pagina - 1) * limite,
-        take: limite,
+        ...aSkipTake(paginacion),
       }),
       prisma.cita.count({ where }),
     ]);

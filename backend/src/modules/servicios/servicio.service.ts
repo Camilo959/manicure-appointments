@@ -1,6 +1,7 @@
 import { ServicioRepository } from './servicio.repository';
 import type { CrearServicioInput, ActualizarServicioInput } from './servicio.validation';
 import { Rol } from '../../../generated/prisma/client';
+import type { Paginacion } from '../../utils/paginacion.utils';
 import {
   NombreDuplicadoError,
   ServicioConCitasFuturasError,
@@ -41,18 +42,13 @@ export class ServicioService {
   }
 
   /**
-   * Listar servicios según el rol del usuario
+   * Listar servicios: el admin ve todos; los demás, solo los activos
    */
-  async listar(rol: Rol) {
-    let servicios;
-
-    if (rol === Rol.ADMIN) {
-      // Admin ve todos los servicios
-      servicios = await this.repository.listarTodos();
-    } else {
-      // Trabajadora solo ve servicios activos
-      servicios = await this.repository.listarActivos();
-    }
+  async listar(rol: Rol, paginacion: Paginacion) {
+    const { servicios, total } = await this.repository.listar(
+      rol === Rol.ADMIN ? {} : { activo: true },
+      paginacion
+    );
 
     return {
       message: 'Servicios obtenidos exitosamente',
@@ -64,7 +60,8 @@ export class ServicioService {
         activo: s.activo,
         createdAt: s.createdAt,
       })),
-      total: servicios.length,
+      total,
+      ...paginacion,
     };
   }
 

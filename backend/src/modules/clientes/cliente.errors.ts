@@ -29,8 +29,14 @@ export class ClienteCuentaYaExisteError extends ClienteError {
   }
 }
 
+export class ClienteTelefonoDuplicadoError extends ClienteError {
+  constructor(telefono: string) {
+    super(`Ya existe un cliente con el teléfono ${telefono}`, 409, 'CLIENTE_TELEFONO_DUPLICADO');
+  }
+}
+
 export class ClienteNoEncontradoError extends ClienteError {
   constructor() {
-    super('No se encontró el perfil del cliente autenticado', 404, 'CLIENTE_NO_ENCONTRADO');
+    super('Cliente no encontrado', 404, 'CLIENTE_NO_ENCONTRADO');
   }
 }

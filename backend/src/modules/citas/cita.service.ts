@@ -289,8 +289,7 @@ export class CitaService {
           lt: hasta && combinarFechaHora(sumarDias(hasta, 1), '00:00', zonaHoraria),
         },
       },
-      pagina,
-      limite
+      { pagina, limite }
     );
 
     return { citas: citas.map((cita) => this.formatearCitaStaff(cita)), total, pagina, limite };
@@ -482,7 +481,7 @@ export class CitaService {
         id: cs.servicio.id,
         nombre: cs.servicio.nombre,
         duracion: cs.servicio.duracionMinutos,
-        precio: Number(cs.servicio.precio),
+        precio: cs.precioUnitario,
       })),
       fechaInicio: cita.fechaInicio,
       fechaFin: cita.fechaFin,
@@ -576,7 +575,7 @@ export class CitaService {
       servicios: cita.citaServicios.map((cs) => ({
         nombre: cs.servicio.nombre,
         duracion: cs.servicio.duracionMinutos,
-        precio: Number(cs.servicio.precio),
+        precio: cs.precioUnitario,
       })),
       duracionTotal: cita.duracionTotal,
       precioTotal: Number(cita.precioTotal),
@@ -633,7 +632,7 @@ export class CitaService {
       servicios: cita.citaServicios.map((cs) => ({
         nombre: cs.servicio.nombre,
         duracion: cs.servicio.duracionMinutos,
-        precio: Number(cs.servicio.precio),
+        precio: cs.precioUnitario,
       })),
       motivo,
     };
