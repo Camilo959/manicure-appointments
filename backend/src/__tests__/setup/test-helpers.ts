@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import prisma from '../../config/prisma';
+import { generateToken } from '../../utils/token.utils';
 
 /**
  * Deja la base de tests vacía, con el horario por defecto (08:00 a 19:00, Bogotá).
@@ -22,4 +24,32 @@ export async function resetDatabase() {
       activa: true,
     },
   });
+}
+
+export function crearServicio(datos: { duracionMinutos?: number; activo?: boolean } = {}) {
+  return prisma.servicio.create({
+    data: { nombre: `Servicio ${randomUUID()}`, duracionMinutos: 60, precio: 30000, ...datos },
+  });
+}
+
+export function crearTrabajadora({ activa = true } = {}) {
+  return prisma.trabajadora.create({
+    data: {
+      nombre: 'Ana Prueba',
+      activa,
+      user: {
+        create: {
+          nombre: 'Ana Prueba',
+          email: `${randomUUID()}@example.com`,
+          password: 'hash',
+          rol: 'TRABAJADORA',
+          activo: activa,
+        },
+      },
+    },
+  });
+}
+
+export function tokenDe(rol: 'ADMIN' | 'TRABAJADORA' | 'CLIENTE') {
+  return generateToken({ userId: randomUUID(), rol });
 }
