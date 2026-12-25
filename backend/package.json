@@ -45,5 +45,13 @@
     "ts-jest": "^29.4.6",
     "ts-node-dev": "^2.0.0",
     "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "effect": "^3.22.1",
+    "mysql2": "^3.24.7",
+    "minimatch@9": "^11.0.8",
+    "minimatch@10": "^11.0.8",
+    "glob@10": "^14.0.9",
+    "glob@13": "^14.0.9"
   }
 }
