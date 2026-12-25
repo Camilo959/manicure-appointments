@@ -7,6 +7,7 @@
 import { Router } from 'express';
 import { getMe, login, logout } from './auth.controller';
 import { authenticate } from '../../middlewares/auth.middleware';
+import { limitarLogin } from '../../middlewares/rate-limit.middleware';
 import { validate } from '../../middlewares/validate.middleware';
 import { loginSchema } from './auth.validation';
 
@@ -37,7 +38,7 @@ const router = Router();
  *   }
  * }
  */
-router.post('/login', validate(loginSchema), login);
+router.post('/login', limitarLogin, validate(loginSchema), login);
 
 /**
  * GET /auth/me

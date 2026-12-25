@@ -149,6 +149,33 @@ export class CitaRepository {
     });
   }
 
+  async listarCitas(where: Prisma.CitaWhereInput, pagina: number, limite: number) {
+    const [citas, total] = await prisma.$transaction([
+      prisma.cita.findMany({
+        where,
+        include: citaConRelacionesInclude,
+        orderBy: [{ fechaInicio: 'asc' }, { id: 'asc' }],
+        skip: (pagina - 1) * limite,
+        take: limite,
+      }),
+      prisma.cita.count({ where }),
+    ]);
+
+    return { citas, total };
+  }
+
+  async reprogramarCita(
+    citaId: string,
+    datos: { fechaInicio: Date; fechaFin: Date; trabajadoraId: string },
+    tx: Prisma.TransactionClient
+  ): Promise<CitaConRelaciones> {
+    return await tx.cita.update({
+      where: { id: citaId },
+      data: { ...datos, estado: 'REPROGRAMADA' },
+      include: citaConRelacionesInclude,
+    });
+  }
+
   async actualizarEstadoCita(
     citaId: string,
     estado: Prisma.CitaUpdateInput['estado'],

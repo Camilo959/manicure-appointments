@@ -1,0 +1,28 @@
+@baseUrl = http://localhost:3000
+
+# Requiere adminToken (02_auth.http)
+
+### Listar dias bloqueados (ADMIN o TRABAJADORA)
+GET {{baseUrl}}/api/dias-bloqueados
+Authorization: Bearer {{adminToken}}
+
+### Bloquear un dia (ADMIN)
+POST {{baseUrl}}/api/dias-bloqueados
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "fecha": "2027-01-11",
+  "motivo": "Festivo"
+}
+
+> {%
+const dia = response.body?.data;
+if (response.status === 201 && dia?.id) {
+  client.global.set("diaBloqueadoId", dia.id);
+}
+%}
+
+### Desbloquear un dia (ADMIN)
+DELETE {{baseUrl}}/api/dias-bloqueados/{{diaBloqueadoId}}
+Authorization: Bearer {{adminToken}}

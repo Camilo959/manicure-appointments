@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authenticate } from '../../middlewares/auth.middleware';
 import { requireCliente } from '../../middlewares/role.middleware';
+import { limitarRegistro } from '../../middlewares/rate-limit.middleware';
 import { validate } from '../../middlewares/validate.middleware';
 import {
   obtenerMiPerfilCliente,
@@ -16,7 +17,7 @@ const router = Router();
  * @desc    Crear cuenta opcional de cliente (login)
  * @access  Public
  */
-router.post('/register', validate(registrarClienteSchema), registrarCliente);
+router.post('/register', limitarRegistro, validate(registrarClienteSchema), registrarCliente);
 
 /**
  * @route   GET /api/clientes/me

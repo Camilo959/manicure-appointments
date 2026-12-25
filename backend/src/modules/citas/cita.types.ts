@@ -44,6 +44,11 @@ export interface CitaCreadaDTO {
 }
 
 /**
+ * Cita vista por el personal: sin el token con el que cancela el cliente
+ */
+export type CitaStaffDTO = Omit<CitaCreadaDTO, 'tokenCancelacion' | 'instrucciones'>;
+
+/**
  * Datos calculados de la cita
  */
 export interface DatosCitaCalculados {

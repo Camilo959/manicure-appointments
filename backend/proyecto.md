@@ -46,11 +46,22 @@ Toda la interfaz del backend (mensajes de error, validaciones, formatos de fecha
   - Devuelve: datos de la cita con número de confirmación (`YYYYMMDD-XXXX`) y token de cancelación.
   - Si el teléfono ya existe, la cita se asocia a ese cliente sin modificar ni mostrar sus datos. Los emails van a la dirección guardada.
 - **Confirmar y cancelar por id**: solo personal (ADMIN o cualquier TRABAJADORA). El cliente cancela con el enlace de su email, con 24 horas de anticipación.
+- **Consulta** (`GET /api/citas`, personal): filtros `desde`, `hasta` (ambos incluidos), `estado`, `trabajadoraId`, `pagina` y `limite` (20 por defecto, máximo 100).
+- **Reprogramar**: aplica las mismas validaciones que agendar, conserva duración y precio, deja la cita en `REPROGRAMADA` (se puede volver a confirmar) y avisa al cliente por email.
+- **Completar / no asistió**: solo cuando la cita ya comenzó.
 - **Zona horaria**: fechas y horas se interpretan en `ConfiguracionHoraria.zonaHoraria`; la API devuelve instantes en UTC.
 - **Validaciones temporales**: no se permiten citas en el pasado, fuera del máximo de anticipación, en días bloqueados, ni fuera del horario laboral configurado en BD.
 - **Detección de conflictos**: transacción `SERIALIZABLE` con bloqueo `FOR UPDATE` para prevenir solapamiento de horarios.
 - **Estados de cita**: `PENDIENTE`, `CONFIRMADA`, `CANCELADA`, `REPROGRAMADA`, `COMPLETADA`, `NO_ASISTIO`.
 - **Disponibilidad** (`GET /api/disponibilidad`): consulta de slots disponibles usando la misma configuración horaria persistida que agendamiento (ventana, intervalo y máximo de anticipación).
+
+### Días Bloqueados (Módulo `dias-bloqueados`)
+- El ADMIN bloquea y desbloquea días; el personal los consulta.
+- Bloquear un día no cancela sus citas: la respuesta incluye `citasActivas` para reprogramarlas o cancelarlas.
+
+### Límite de Peticiones
+- Por IP: login (10 fallidos cada 15 min), registro de clientes (10 por hora), agendar y cancelar por enlace (20 cada 15 min).
+- Al superarlo responde `429 RATE_LIMIT`. El conteo vive en memoria, válido para una sola instancia de la API.
 
 ### Gestión de Servicios (Módulo `servicios`)
 - CRUD completo (solo ADMIN).
@@ -77,10 +88,11 @@ Toda la interfaz del backend (mensajes de error, validaciones, formatos de fecha
 
 ### Notificaciones por Email (Módulo `notificaciones`)
 - Integración con **Resend** como proveedor de email.
-- Tres tipos de notificación con plantillas HTML:
+- Cuatro tipos de notificación con plantillas HTML:
   - `CITA_CREADA` – al agendar una cita.
   - `CITA_CONFIRMADA` – al confirmar una cita.
   - `CITA_CANCELADA` – al cancelar una cita.
+  - `CITA_REPROGRAMADA` – al reprogramar una cita.
 - Degradación elegante: si la API key no está configurada, registra advertencia pero no bloquea el flujo.
 - Envío asíncrono: no bloquea la respuesta al cliente.
 - Formato localizado: fechas en español, precios en pesos colombianos (COP).
@@ -177,6 +189,7 @@ backend/
 │   ├── modules/
 │   │   ├── auth/                 # Autenticación (login / me / logout)
 │   │   ├── citas/                # Agendamiento y disponibilidad
+│   │   ├── dias-bloqueados/      # Días sin atención
 │   │   ├── servicios/            # CRUD de servicios
 │   │   ├── usuarios/             # Gestión de personal (ADMIN/TRABAJADORA)
 │   │   ├── trabajadoras/         # CRUD de trabajadoras
@@ -209,6 +222,14 @@ backend/
 | `GET`    | `/api/clientes/me`                | CLIENTE      | Obtener perfil del cliente autenticado |
 | `GET`    | `/api/clientes/me/citas`          | CLIENTE      | Consultar historial de citas propio |
 | `POST`   | `/api/citas`                      | Público      | Agendar cita                         |
+| `GET`    | `/api/citas`                      | Staff        | Listar citas con filtros y paginación |
+| `GET`    | `/api/citas/:id`                  | Staff        | Obtener cita                         |
+| `PATCH`  | `/api/citas/:id/reprogramar`      | Staff        | Cambiar fecha, hora o trabajadora    |
+| `PATCH`  | `/api/citas/:id/completar`        | Staff        | Marcar como completada               |
+| `PATCH`  | `/api/citas/:id/no-asistio`       | Staff        | Marcar como no asistida              |
+| `GET`    | `/api/dias-bloqueados`            | Staff        | Listar días bloqueados               |
+| `POST`   | `/api/dias-bloqueados`            | ADMIN        | Bloquear un día                      |
+| `DELETE` | `/api/dias-bloqueados/:id`        | ADMIN        | Desbloquear un día                   |
 | `PATCH`  | `/api/citas/:id/confirmar`        | Staff        | Confirmar cita                       |
 | `PATCH`  | `/api/citas/:id/cancelar`         | Staff        | Cancelar cita por id                 |
 | `PATCH`  | `/api/citas/cancelar/:token`      | Público      | Cancelar cita por token              |
@@ -237,6 +258,7 @@ backend/
 | `JWT_SECRET`         | Clave secreta para JWT (≥32 chars)    | —              |
 | `JWT_EXPIRES_IN`     | Expiración del token                  | 7d             |
 | `BCRYPT_SALT_ROUNDS` | Rondas de hashing                     | 10             |
+| `TRUST_PROXY`        | Cantidad de proxies delante de la API | 0              |
 | `DATABASE_URL_TEST`  | Base exclusiva para tests (se vacía)  | —              |
 | `RESEND_API_KEY`     | API key de Resend (opcional)          | —              |
 | `RESEND_FROM_EMAIL`  | Dirección de email remitente          | —              |
@@ -248,25 +270,20 @@ backend/
 ### Alta Prioridad
 - [ ] **Verificar el teléfono al registrarse**: `POST /api/clientes/register` vincula la cuenta al cliente que tenga ese teléfono sin comprobar que sea suyo, y da acceso a su historial de citas. Decisión: enviar un código por SMS y vincular la cuenta solo después de validarlo. Requiere un proveedor de pago (por elegir). Resolver antes de publicar.
 - [ ] **Frontend**: la carpeta `frontend/` está vacía – implementar interfaz de usuario (formulario de agendamiento público, panel de administración).
-- [ ] **Gestión completa de estados**: endpoints para marcar citas como `COMPLETADA`, `NO_ASISTIO`, `REPROGRAMADA`.
 
 ### Media Prioridad
 - [ ] **Revocación de tokens**: implementar blacklist de JWT para invalidar tokens antes de su expiración (logout real).
-- [ ] **Gestión de días bloqueados**: crear endpoints para CRUD de `DiaBloqueado` (actualmente existe el modelo pero no hay rutas).
-- [ ] **Reprogramación de citas**: endpoint para cambiar fecha/hora de una cita existente.
 - [ ] **Ampliar cobertura de tests**: agregar tests unitarios para módulos de servicios y trabajadoras, y más tests de integración.
 - [ ] **Convergencia de onboarding**: evaluar retiro progresivo de `POST /api/trabajadoras` como ruta de compatibilidad y centralizar alta de staff en `POST /api/usuarios`.
 - [ ] **Gestión administrativa de clientes**: evaluar CRUD interno de clientes para staff (búsqueda, edición y auditoría), separado del flujo self-service de cliente.
 
 ### Baja Prioridad
-- [ ] **Paginación**: agregar paginación a listados de citas, servicios, trabajadoras y clientes.
-- [ ] **Filtros y búsqueda**: filtrar citas por estado, fecha, trabajadora, cliente.
+- [ ] **Paginación**: agregar paginación a listados de servicios, trabajadoras y clientes.
 - [ ] **Historial de citas por cliente**: endpoint para consultar citas pasadas de un cliente por teléfono o número de confirmación.
 - [ ] **Dashboard de estadísticas**: métricas para la administradora (citas por día/semana, ingresos, trabajadoras con más citas, etc.).
 - [ ] **Recordatorios automáticos**: programar envío de emails recordando la cita al cliente (ej. 24h antes).
-- [ ] **Rate limiting**: protección contra abuso en endpoints públicos.
 - [ ] **Logging estructurado**: integrar un logger (Winston/Pino) para registros de producción.
-- [ ] **CI/CD**: pipeline de integración continua (ejecutar tests, lint, build) y despliegue automático.
+- [ ] **Despliegue automático**: la integración continua (tipos y tests) ya corre en GitHub Actions; falta el despliegue.
 - [ ] **Documentación de API**: generar documentación interactiva con Swagger/OpenAPI.
 
 ---

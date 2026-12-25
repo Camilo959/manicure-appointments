@@ -46,6 +46,32 @@ Content-Type: application/json
   "motivo": "Cliente solicito cancelacion por cambio de agenda"
 }
 
+### Listar citas (ADMIN o TRABAJADORA)
+GET {{baseUrl}}/api/citas?desde={{fechaCita}}&hasta={{fechaCita}}&estado=PENDIENTE&pagina=1&limite=20
+Authorization: Bearer {{adminToken}}
+
+### Obtener cita por ID
+GET {{baseUrl}}/api/citas/{{citaId}}
+Authorization: Bearer {{adminToken}}
+
+### Reprogramar cita (trabajadoraId opcional; 409 si esta cancelada)
+PATCH {{baseUrl}}/api/citas/{{citaId}}/reprogramar
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "fecha": "{{fechaCita}}",
+  "horaInicio": "15:00"
+}
+
+### Marcar como completada (409 si todavia no comienza)
+PATCH {{baseUrl}}/api/citas/{{citaId}}/completar
+Authorization: Bearer {{adminToken}}
+
+### Marcar como no asistida (409 si todavia no comienza)
+PATCH {{baseUrl}}/api/citas/{{citaId}}/no-asistio
+Authorization: Bearer {{adminToken}}
+
 ### Crear una segunda cita para cancelar por token
 POST {{baseUrl}}/api/citas
 Content-Type: application/json

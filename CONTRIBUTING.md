@@ -37,6 +37,8 @@ npm run typecheck
 npm test
 ```
 
+GitHub Actions ejecuta lo mismo en cada pull request; no se mezcla en rojo.
+
 La descripción explica qué cambia, por qué y cómo probarlo. Si cambia la base de datos, `.env` o el contrato de la API, se indica de forma explícita.
 
 ## Código
