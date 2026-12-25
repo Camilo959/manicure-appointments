@@ -6,6 +6,7 @@
  */
 
 import { Request, Response, NextFunction } from 'express';
+import { ZodError } from 'zod';
 import { config } from '../config/env';
 import { CitaError } from '../modules/citas/cita.errors';
 import { AuthError } from '../modules/auth/auth.errors';
@@ -73,6 +74,20 @@ export function errorHandler(
 	res: Response,
 	next: NextFunction
 ): void {
+	// Datos de entrada inválidos: es un error del cliente, no se registra en el log
+	if (error instanceof ZodError) {
+		res.status(400).json({
+			success: false,
+			message: 'Error de validación',
+			error: 'VALIDATION_ERROR',
+			errors: error.issues.map((issue) => ({
+				field: issue.path.join('.'),
+				message: issue.message,
+			})),
+		});
+		return;
+	}
+
 	// Log del error
 	console.error('❌ Error capturado:', {
 		name: error.name,

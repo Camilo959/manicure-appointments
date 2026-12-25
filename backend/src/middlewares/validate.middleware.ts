@@ -13,15 +13,9 @@ export const validate = (schema: ZodObject<any>) => {
         params: req.params,
       });
       next();
-    } catch (error: any) {
-      res.status(400).json({
-        success: false,
-        message: 'Error de validación',
-        errors: error.errors?.map((err: any) => ({
-          field: err.path.join('.'),
-          message: err.message,
-        })),
-      });
+    } catch (error) {
+      // ZodError: errorHandler responde 400 con el detalle por campo
+      next(error);
     }
   };
 };

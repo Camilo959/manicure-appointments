@@ -7,6 +7,8 @@
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
+  // Sin extensión: con ".js", Jest y ts-node no encuentran los archivos .ts generados
+  importFileExtension = ""
 }
 
 datasource db {

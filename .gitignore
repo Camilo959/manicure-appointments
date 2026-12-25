@@ -35,8 +35,6 @@ Thumbs.db
 coverage/
 *.lcov
 
-# Optional: npm lock files if not used
-package-lock.json
 yarn.lock
 
 # Optional: temporary files

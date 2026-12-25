@@ -38,7 +38,7 @@ if (response.status >= 200 && response.status < 300 && servicio?.id) {
 }
 %}
 
-### Listar servicios (ADMIN o TRABAJADORA)
+### Listar servicios (publico; ADMIN ve tambien los inactivos)
 GET {{baseUrl}}/api/servicios
 Authorization: Bearer {{adminToken}}
 

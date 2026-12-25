@@ -7,6 +7,8 @@
  * y otros datos en las notificaciones
  */
 
+import { TZDate } from '@date-fns/tz';
+import { formatearEnZona, ZONA_HORARIA_POR_DEFECTO } from '../../utils/fecha.utils';
 import type { ServicioNotificacion } from './notificaciones.types';
 
 /**
@@ -44,14 +46,15 @@ const MESES = [
  * Formatea una fecha a formato legible en español
  * 
  * @example
- * formatearFechaCompleta(new Date('2026-02-15'))
+ * formatearFechaCompleta(new Date('2026-02-15T12:00:00-05:00'))
  * // => "Domingo, 15 de febrero de 2026"
  */
 export function formatearFechaCompleta(fecha: Date): string {
-  const diaSemana = DIAS_SEMANA[fecha.getDay()];
-  const dia = fecha.getDate();
-  const mes = MESES[fecha.getMonth()];
-  const año = fecha.getFullYear();
+  const local = new TZDate(fecha.getTime(), ZONA_HORARIA_POR_DEFECTO);
+  const diaSemana = DIAS_SEMANA[local.getDay()];
+  const dia = local.getDate();
+  const mes = MESES[local.getMonth()];
+  const año = local.getFullYear();
 
   return `${diaSemana}, ${dia} de ${mes} de ${año}`;
 }
@@ -60,13 +63,11 @@ export function formatearFechaCompleta(fecha: Date): string {
  * Extrae la hora de una fecha en formato HH:mm
  * 
  * @example
- * extraerHora(new Date('2026-02-15T14:30:00'))
+ * extraerHora(new Date('2026-02-15T14:30:00-05:00'))
  * // => "14:30"
  */
 export function extraerHora(fecha: Date): string {
-  const horas = fecha.getHours().toString().padStart(2, '0');
-  const minutos = fecha.getMinutes().toString().padStart(2, '0');
-  return `${horas}:${minutos}`;
+  return formatearEnZona(fecha, ZONA_HORARIA_POR_DEFECTO, 'HH:mm');
 }
 
 /**

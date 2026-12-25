@@ -1,4 +1,4 @@
-import { startOfDay, endOfDay, addMinutes, isAfter, isBefore, areIntervalsOverlapping } from 'date-fns';
+import { addMinutes, areIntervalsOverlapping } from 'date-fns';
 import { PrismaClient } from '../../../generated/prisma/client';
 import {
   ConsultarDisponibilidadInput,
@@ -20,6 +20,12 @@ import {
   type ConfiguracionHorariaAgenda,
 } from './cita.types';
 import { validarFechaMaxima } from './disponibilidad.validation';
+import {
+  combinarFechaHora,
+  fechaEnZona,
+  fechaParaColumnaDate,
+  sumarDias,
+} from '../../utils/fecha.utils';
 
 export class DisponibilidadService {
   constructor(private prisma: PrismaClient) {}
@@ -34,14 +40,13 @@ export class DisponibilidadService {
     const configHoraria = await this.obtenerConfiguracionHorariaActiva();
 
     // 1. Validar fecha no esté en el pasado
-    const fechaConsulta = new Date(fecha);
-    const hoy = startOfDay(new Date());
-    
-    if (isBefore(fechaConsulta, hoy)) {
+    const hoy = fechaEnZona(new Date(), configHoraria.zonaHoraria);
+
+    if (fecha < hoy) {
       throw new FechaEnPasadoError();
     }
 
-    if (!validarFechaMaxima(fechaConsulta, configHoraria.maxDiasAnticipacion)) {
+    if (!validarFechaMaxima(fecha, hoy, configHoraria.maxDiasAnticipacion)) {
       throw new FechaFueraDeRangoError(configHoraria.maxDiasAnticipacion);
     }
 
@@ -60,7 +65,7 @@ export class DisponibilidadService {
 
     // 3. Verificar si el día está bloqueado
     const diaBloqueado = await this.prisma.diaBloqueado.findUnique({
-      where: { fecha: fechaConsulta },
+      where: { fecha: fechaParaColumnaDate(fecha) },
     });
 
     if (diaBloqueado) {
@@ -116,23 +121,19 @@ export class DisponibilidadService {
       throw new DuracionInvalidaError();
     }
 
-    // 5. Definir ventana de búsqueda
-    const { inicioVentana, finVentana } = this.calcularVentanaBusqueda(
-      fechaConsulta,
-      duracionTotalMinutos,
-      configHoraria
+    // 5. Obtener citas ocupadas del día
+    const citasOcupadas = await this.obtenerCitasOcupadas(
+      trabajadoraId,
+      fecha,
+      configHoraria.zonaHoraria
     );
 
-    // 6. Obtener citas ocupadas del día
-    const citasOcupadas = await this.obtenerCitasOcupadas(trabajadoraId, fechaConsulta);
-
-    // 7. Generar slots disponibles
+    // 6. Generar slots disponibles
     const slotsDisponibles = this.generarSlotsDisponibles(
-      inicioVentana,
-      finVentana,
+      fecha,
       duracionTotalMinutos,
       citasOcupadas,
-      configHoraria.intervaloSlotsMinutos
+      configHoraria
     );
 
     return {
@@ -144,72 +145,19 @@ export class DisponibilidadService {
   }
 
   /**
-   * Calcula la ventana de búsqueda ajustada
-   */
-  private calcularVentanaBusqueda(
-    fecha: Date,
-    duracionMinutos: number,
-    configHoraria: ConfiguracionHorariaAgenda
-  ): {
-    inicioVentana: Date;
-    finVentana: Date;
-  } {
-    const esHoy = startOfDay(fecha).getTime() === startOfDay(new Date()).getTime();
-    const ahora = new Date();
-    const aperturaEnMinutos = this.convertirHoraAMinutos(configHoraria.horaApertura);
-    const cierreEnMinutos = this.convertirHoraAMinutos(configHoraria.horaCierre);
-
-    // Inicio del día laboral
-    let inicioVentana = new Date(fecha);
-    inicioVentana.setHours(
-      Math.floor(aperturaEnMinutos / 60),
-      aperturaEnMinutos % 60,
-      0,
-      0
-    );
-
-    // Si es hoy y ya pasó el inicio laboral, usar hora actual redondeada
-    if (esHoy && isAfter(ahora, inicioVentana)) {
-      const minutosActuales = ahora.getMinutes();
-      const minutosRedondeados = Math.ceil(
-        minutosActuales / configHoraria.intervaloSlotsMinutos
-      ) * configHoraria.intervaloSlotsMinutos;
-      
-      inicioVentana = new Date(ahora);
-      inicioVentana.setMinutes(minutosRedondeados, 0, 0);
-    }
-
-    // Fin del día laboral, ajustado para que quepa la cita completa
-    let finVentana = new Date(fecha);
-    finVentana.setHours(
-      Math.floor(cierreEnMinutos / 60),
-      cierreEnMinutos % 60,
-      0,
-      0
-    );
-    finVentana = addMinutes(finVentana, -duracionMinutos);
-
-    return { inicioVentana, finVentana };
-  }
-
-  /**
-   * Obtiene citas que ocupan horarios (estados activos)
+   * Obtiene las citas activas que ocupan parte del día (en la zona del negocio)
    */
   private async obtenerCitasOcupadas(
     trabajadoraId: string,
-    fecha: Date
+    fecha: string,
+    zona: string
   ): Promise<Array<{ fechaInicio: Date; fechaFin: Date }>> {
-    const inicioDia = startOfDay(fecha);
-    const finDia = endOfDay(fecha);
-
-    const citas = await this.prisma.cita.findMany({
+    return this.prisma.cita.findMany({
       where: {
         trabajadoraId,
         estado: { in: ESTADOS_OCUPADOS },
-        fechaInicio: {
-          gte: inicioDia,
-          lte: finDia,
-        },
+        fechaInicio: { lt: combinarFechaHora(sumarDias(fecha, 1), '00:00', zona) },
+        fechaFin: { gt: combinarFechaHora(fecha, '00:00', zona) },
       },
       select: {
         fechaInicio: true,
@@ -219,53 +167,41 @@ export class DisponibilidadService {
         fechaInicio: 'asc',
       },
     });
-
-    return citas;
   }
 
   /**
-   * Genera slots disponibles verificando solapamientos
+   * Genera los slots libres entre la apertura y el cierre.
+   * Omite los que ya empezaron y los que se solapan con una cita.
    */
   private generarSlotsDisponibles(
-    inicio: Date,
-    fin: Date,
+    fecha: string,
     duracionMinutos: number,
     citasOcupadas: Array<{ fechaInicio: Date; fechaFin: Date }>,
-    intervaloSlotsMinutos: number
+    config: ConfiguracionHorariaAgenda
   ): SlotDisponible[] {
+    const ahora = new Date();
+    const cierre = combinarFechaHora(fecha, config.horaCierre, config.zonaHoraria);
     const slots: SlotDisponible[] = [];
-    let currentSlot = new Date(inicio);
 
-    while (isBefore(currentSlot, fin) || currentSlot.getTime() === fin.getTime()) {
-      const slotInicio = new Date(currentSlot);
-      const slotFin = addMinutes(slotInicio, duracionMinutos);
+    let inicio = combinarFechaHora(fecha, config.horaApertura, config.zonaHoraria);
+    let fin = addMinutes(inicio, duracionMinutos);
 
-      // Verificar que el slot no se solape con ninguna cita ocupada
-      const tieneSolapamiento = citasOcupadas.some((cita) =>
-        areIntervalsOverlapping(
-          { start: slotInicio, end: slotFin },
-          { start: cita.fechaInicio, end: cita.fechaFin },
-          { inclusive: false } // No considerar solapamiento si solo se tocan en los bordes
-        )
+    while (fin <= cierre) {
+      const slot = { start: inicio, end: fin };
+      // Dos citas que solo se tocan en el borde no se solapan
+      const ocupado = citasOcupadas.some((cita) =>
+        areIntervalsOverlapping(slot, { start: cita.fechaInicio, end: cita.fechaFin })
       );
 
-      if (!tieneSolapamiento) {
-        slots.push({
-          inicio: slotInicio,
-          fin: slotFin,
-        });
+      if (inicio > ahora && !ocupado) {
+        slots.push({ inicio, fin });
       }
 
-      // Avanzar al siguiente slot
-      currentSlot = addMinutes(currentSlot, intervaloSlotsMinutos);
+      inicio = addMinutes(inicio, config.intervaloSlotsMinutos);
+      fin = addMinutes(inicio, duracionMinutos);
     }
 
     return slots;
-  }
-
-  private convertirHoraAMinutos(hora: string): number {
-    const [horas, minutos] = hora.split(':').map(Number);
-    return horas * 60 + minutos;
   }
 
   private async obtenerConfiguracionHorariaActiva(): Promise<ConfiguracionHorariaAgenda> {

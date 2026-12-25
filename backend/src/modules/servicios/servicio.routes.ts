@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../../middlewares/auth.middleware';
+import { authenticate, optionalAuthenticate } from '../../middlewares/auth.middleware';
 import { authorizeRoles } from '../../middlewares/role.middleware';
 import { validate } from '../../middlewares/validate.middleware';
 import {
@@ -33,13 +33,12 @@ router.post(
 
 /**
  * @route   GET /api/servicios
- * @desc    Listar servicios (todos para ADMIN, solo activos para TRABAJADORA)
- * @access  Private - ADMIN y TRABAJADORA
+ * @desc    Listar servicios (todos para ADMIN, solo activos para el resto)
+ * @access  Public
  */
 router.get(
   '/',
-  authenticate,
-  authorizeRoles('ADMIN', 'TRABAJADORA'),
+  optionalAuthenticate,
   listarServicios
 );
 

@@ -71,47 +71,21 @@ export function authenticate(
 }
 
 /**
- * Middleware opcional de autenticación
- * 
- * Similar a `authenticate` pero no falla si no hay token,
- * simplemente no adjunta el usuario al request
- * 
- * Útil para rutas que tienen funcionalidad diferente
- * si el usuario está autenticado o no
- * 
- * Uso:
- * ```
- * router.get('/public-or-private', optionalAuthenticate, controller.method);
- * ```
+ * Autenticación opcional para rutas públicas que muestran más datos al personal.
+ *
+ * Sin header Authorization la petición sigue como anónima. Si se envía un token,
+ * debe ser válido: así un token vencido responde 401 en lugar de degradar la
+ * respuesta sin avisar.
  */
 export function optionalAuthenticate(
   req: Request,
   res: Response,
   next: NextFunction
 ): void {
-  try {
-    const authHeader = req.headers.authorization;
-    const token = extractTokenFromHeader(authHeader);
-
-    if (!token) {
-      // No hay token, continuar sin usuario
-      next();
-      return;
-    }
-
-    // Intentar verificar token
-    const decoded = verifyToken(token);
-
-    req.user = {
-      userId: decoded.userId,
-      rol: decoded.rol,
-    };
-
+  if (!req.headers.authorization) {
     next();
-
-  } catch (error) {
-    // Si hay error, simplemente continuar sin usuario
-    // (no exponer información de error en autenticación opcional)
-    next();
+    return;
   }
+
+  authenticate(req, res, next);
 }

@@ -1,6 +1,7 @@
 import request from 'supertest';
 import app from '../../../app';
 import prisma from '../../../config/prisma';
+import { fechaEnZona, formatearEnZona } from '../../../utils/fecha.utils';
 import { generateToken } from '../../../utils/token.utils';
 
 describe('Contrato disponibilidad -> agendamiento', () => {
@@ -110,8 +111,8 @@ describe('Contrato disponibilidad -> agendamiento', () => {
 
     const slotSeleccionado = slotsIniciales[0];
     const fechaSlot = new Date(slotSeleccionado.inicio);
-    const fechaReserva = `${fechaSlot.getFullYear()}-${String(fechaSlot.getMonth() + 1).padStart(2, '0')}-${String(fechaSlot.getDate()).padStart(2, '0')}`;
-    const horaReserva = `${String(fechaSlot.getHours()).padStart(2, '0')}:${String(fechaSlot.getMinutes()).padStart(2, '0')}`;
+    const fechaReserva = fechaEnZona(fechaSlot, 'America/Bogota');
+    const horaReserva = formatearEnZona(fechaSlot, 'America/Bogota', 'HH:mm');
 
     const crearCita = await request(app)
       .post('/api/citas')

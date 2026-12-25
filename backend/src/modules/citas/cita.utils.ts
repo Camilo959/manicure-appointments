@@ -1,4 +1,5 @@
-import { parse, format, addMinutes, isAfter, isBefore, startOfDay } from 'date-fns';
+import { addMinutes, isAfter, isBefore } from 'date-fns';
+import { formatearEnZona } from '../../utils/fecha.utils';
 
 type ServicioCalculo = {
   duracionMinutos: number;
@@ -17,16 +18,6 @@ export function calcularDuracionTotal(servicios: ServicioCalculo[]): number {
  */
 export function calcularPrecioTotal(servicios: ServicioCalculo[]): number {
   return servicios.reduce((total, servicio) => total + Number(servicio.precio), 0);
-}
-
-/**
- * Combina fecha y hora en un Date object
- * @param fecha - YYYY-MM-DD
- * @param hora - HH:mm
- */
-export function combinarFechaHora(fecha: string, hora: string): Date {
-  const fechaHoraStr = `${fecha} ${hora}`;
-  return parse(fechaHoraStr, 'yyyy-MM-dd HH:mm', new Date());
 }
 
 /**
@@ -58,23 +49,16 @@ export function hayHorarioSolapado(
 /**
  * Formatea fecha para visualización
  */
-export function formatearFecha(fecha: Date): string {
-  return format(fecha, 'dd/MM/yyyy HH:mm');
+export function formatearFecha(fecha: Date, zona: string): string {
+  return formatearEnZona(fecha, zona, 'dd/MM/yyyy HH:mm');
 }
 
 /**
  * Genera un número de confirmación legible
  * Formato: YYYYMMDD-XXXX (fecha + 4 dígitos aleatorios)
  */
-export function generarNumeroConfirmacion(): string {
-  const fecha = format(new Date(), 'yyyyMMdd');
+export function generarNumeroConfirmacion(zona: string): string {
+  const fecha = formatearEnZona(new Date(), zona, 'yyyyMMdd');
   const random = Math.floor(1000 + Math.random() * 9000); // 4 dígitos
   return `${fecha}-${random}`;
-}
-
-/**
- * Extrae solo la fecha (sin hora) de un Date
- */
-export function obtenerSoloFecha(fecha: Date): Date {
-  return startOfDay(fecha);
 }

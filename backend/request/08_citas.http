@@ -33,11 +33,13 @@ if (response.status === 201 && cita?.tokenCancelacion) {
 }
 %}
 
-### Confirmar cita por ID
+### Confirmar cita por ID (ADMIN o TRABAJADORA)
 PATCH {{baseUrl}}/api/citas/{{citaId}}/confirmar
+Authorization: Bearer {{adminToken}}
 
-### Cancelar cita por ID (con motivo opcional)
+### Cancelar cita por ID (ADMIN o TRABAJADORA, motivo opcional)
 PATCH {{baseUrl}}/api/citas/{{citaId}}/cancelar
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {

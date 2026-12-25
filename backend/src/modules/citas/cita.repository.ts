@@ -1,4 +1,5 @@
 import prisma from '../../config/prisma';
+import { fechaParaColumnaDate } from '../../utils/fecha.utils';
 import type { Prisma } from '../../../generated/prisma/client';
 import {
   CONFIGURACION_HORARIA_FALLBACK,
@@ -49,15 +50,15 @@ export class CitaRepository {
   }
 
   /**
-   * Buscar o crear cliente por teléfono (upsert)
+   * Buscar o crear cliente por teléfono.
+   *
+   * No modifica a un cliente existente: el agendamiento es público y cualquiera
+   * puede escribir el teléfono de otra persona.
    */
   async buscarOCrearCliente(data: ClienteData, tx: Prisma.TransactionClient) {
     return await tx.cliente.upsert({
       where: { telefono: data.telefono },
-      update: {
-        nombre: data.nombre,
-        email: data.email || undefined,
-      },
+      update: {},
       create: {
         nombre: data.nombre,
         telefono: data.telefono,
@@ -112,12 +113,12 @@ export class CitaRepository {
   /**
    * Verificar si existe día bloqueado
    */
-  async verificarDiaBloqueado(fecha: Date, tx?: Prisma.TransactionClient): Promise<boolean> {
+  async verificarDiaBloqueado(fecha: string, tx?: Prisma.TransactionClient): Promise<boolean> {
     const client = tx || prisma;
 
     const bloqueado = await client.diaBloqueado.findUnique({
       where: {
-        fecha: new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()),
+        fecha: fechaParaColumnaDate(fecha),
       },
     });
 

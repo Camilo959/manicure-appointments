@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { authenticate } from '../../middlewares/auth.middleware';
+import { requireStaff } from '../../middlewares/role.middleware';
 import { validate } from '../../middlewares/validate.middleware';
 import {
   agendarCitaPublica,
@@ -26,18 +28,37 @@ router.post(
   agendarCitaPublica
 );
 
+/**
+ * @route   PATCH /api/citas/:id/confirmar
+ * @desc    Confirmar una cita
+ * @access  Private - ADMIN y TRABAJADORA
+ */
 router.patch(
   '/:id/confirmar',
+  authenticate,
+  requireStaff,
   validate(confirmarCitaSchema),
   confirmarCita
 );
 
+/**
+ * @route   PATCH /api/citas/:id/cancelar
+ * @desc    Cancelar una cita desde el salón (sin límite de anticipación)
+ * @access  Private - ADMIN y TRABAJADORA
+ */
 router.patch(
   '/:id/cancelar',
+  authenticate,
+  requireStaff,
   validate(cancelarCitaSchema),
   cancelarCita
 );
 
+/**
+ * @route   PATCH /api/citas/cancelar/:token
+ * @desc    Cancelar con el enlace enviado al cliente (24 h de anticipación)
+ * @access  Public
+ */
 router.patch(
   '/cancelar/:token',
   validate(cancelarCitaPorTokenSchema),
