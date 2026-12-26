@@ -125,7 +125,7 @@ Toda la interfaz del backend (mensajes de error, validaciones, formatos de fecha
 ### Validación de Datos
 - Esquemas **Zod** para todos los endpoints.
 - Middleware `validate` que valida body, query y params automáticamente.
-- Validaciones específicas: formato de teléfono colombiano (`+57 3XXXXXXXXX`), formato de fecha (`YYYY-MM-DD`), formato de hora (`HH:mm`), UUIDs.
+- Validaciones específicas: celular colombiano (se acepta `3001234567`, `573001234567` o `+573001234567`, y siempre se guarda y se devuelve como `+573001234567`), formato de fecha (`YYYY-MM-DD`), formato de hora (`HH:mm`), UUIDs.
 
 ---
 
@@ -301,7 +301,6 @@ backend/
 - [ ] **Frontend**: la carpeta `frontend/` está vacía – implementar interfaz de usuario (formulario de agendamiento público, panel de administración).
 
 ### Media Prioridad
-- [ ] **Unificar el formato de los teléfonos**: `3001234567` y `+573001234567` se guardan como clientes distintos. Hay que elegir un formato y decidir cómo unir los duplicados que ya existan.
 - [ ] **Convergencia de onboarding**: evaluar retiro progresivo de `POST /api/trabajadoras` como ruta de compatibilidad y centralizar alta de staff en `POST /api/usuarios`.
 
 ### Baja Prioridad

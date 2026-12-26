@@ -1,25 +1,12 @@
 import { z } from 'zod';
 import { EstadoCita } from '../../../generated/prisma/enums';
 import { paginacionSchema } from '../../utils/paginacion.utils';
-
-/**
- * Regex para validar teléfono colombiano móvil (ejemplo)
- * Formatos válidos: +573001234567 o 3001234567
- */
-const TELEFONO_REGEX = /^(\+?57)?3\d{9}$/;
+import { telefonoSchema } from '../../utils/telefono.utils';
 
 /**
  * Regex para formato de hora HH:mm
  */
 const HORA_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
-
-/**
- * Validación de teléfono
- */
-const telefonoValidation = z
-  .string({ message: 'El teléfono es obligatorio' })
-  .regex(TELEFONO_REGEX, 'Formato de teléfono inválido. Ej: +573001234567')
-  .trim();
 
 /**
  * Validación de email opcional
@@ -56,7 +43,7 @@ export const agendarCitaPublicaSchema = z.object({
       .trim()
       .refine((val) => val.length > 0, 'El nombre no puede estar vacío'),
 
-    telefono: telefonoValidation,
+    telefono: telefonoSchema,
 
     email: emailOpcionalValidation,
 

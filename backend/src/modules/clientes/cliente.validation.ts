@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { paginacionSchema } from '../../utils/paginacion.utils';
-
-const TELEFONO_REGEX = /^(\+?57)?3\d{9}$/;
+import { telefonoSchema } from '../../utils/telefono.utils';
 
 const nombreValidation = z
   .string({ message: 'El nombre es obligatorio' })
@@ -9,11 +8,6 @@ const nombreValidation = z
   .max(100, 'El nombre no puede superar 100 caracteres')
   .trim()
   .refine((val) => val.length > 0, 'El nombre no puede estar vacío');
-
-const telefonoValidation = z
-  .string({ message: 'El teléfono es obligatorio' })
-  .trim()
-  .regex(TELEFONO_REGEX, 'Formato de teléfono inválido. Ej: +573001234567');
 
 const emailValidation = z
   .string({ message: 'El email es obligatorio' })
@@ -42,7 +36,7 @@ const passwordValidation = z
 export const registrarClienteSchema = z.object({
   body: z.object({
     nombre: nombreValidation,
-    telefono: telefonoValidation,
+    telefono: telefonoSchema,
     email: emailValidation,
     password: passwordValidation,
   }),
@@ -62,7 +56,7 @@ export const actualizarClienteSchema = z.object({
   body: z
     .object({
       nombre: nombreValidation.optional(),
-      telefono: telefonoValidation.optional(),
+      telefono: telefonoSchema.optional(),
       email: emailValidation.nullable().optional(),
     })
     .refine(
